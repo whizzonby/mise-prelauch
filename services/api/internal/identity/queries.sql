@@ -37,6 +37,24 @@ SELECT password_hash FROM password_credentials WHERE user_id = @user_id;
 INSERT INTO password_credentials (user_id, password_hash) VALUES (@user_id, @password_hash)
 ON CONFLICT (user_id) DO UPDATE SET password_hash = EXCLUDED.password_hash, updated_at = now();
 
+-- name: DeletePassword :exec
+DELETE FROM password_credentials WHERE user_id = @user_id;
+
+-- ---------------------------------------------------------------- provider identities (Google, Apple)
+
+-- name: GetIdentity :one
+SELECT * FROM user_identities WHERE provider = @provider AND subject = @subject;
+
+-- name: CreateIdentity :exec
+INSERT INTO user_identities (user_id, provider, subject, email)
+VALUES (@user_id, @provider, @subject, sqlc.narg(email));
+
+-- name: TouchIdentity :exec
+UPDATE user_identities SET last_used_at = now(), email = COALESCE(sqlc.narg(email), email) WHERE id = @id;
+
+-- name: ListUserIdentities :many
+SELECT provider, email, created_at, last_used_at FROM user_identities WHERE user_id = @user_id ORDER BY provider;
+
 -- ---------------------------------------------------------------- sessions
 
 -- name: CreateSession :one

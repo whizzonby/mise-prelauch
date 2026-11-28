@@ -99,6 +99,10 @@ type Options struct {
 	CustomerAppURL string
 	// AdminAppURL is where staff invitations link to.
 	AdminAppURL string
+	// Sign in with Google / Apple (customers only). A provider with no client
+	// ids is switched off.
+	Google ProviderConfig
+	Apple  ProviderConfig
 }
 
 // Hooks lets the customers module act on account events inside the same
@@ -120,13 +124,15 @@ type Service struct {
 	// sessionEnded, when set, runs after a customer signs a session out (the
 	// push device registry forgets that device). Errors are the hook's own.
 	sessionEnded func(ctx context.Context, userID, sessionID string)
+	// verifiers check provider ID tokens; only configured providers appear.
+	verifiers map[Provider]*tokenVerifier
 }
 
 // OnSessionEnded registers a callback run after a customer signs out.
 func (s *Service) OnSessionEnded(f func(ctx context.Context, userID, sessionID string)) { s.sessionEnded = f }
 
 func NewService(pool *pgxpool.Pool, sealer *crypto.Sealer, hashIP func(string) string, hooks Hooks, opts Options) *Service {
-	return &Service{
+	s := &Service{
 		pool:        pool,
 		sealer:      sealer,
 		hashIP:      hashIP,
@@ -134,7 +140,14 @@ func NewService(pool *pgxpool.Pool, sealer *crypto.Sealer, hashIP func(string) s
 		opts:        opts,
 		now:         time.Now,
 		mfaFailures: ratelimit.New(5, 15*time.Minute, 5),
+		verifiers:   map[Provider]*tokenVerifier{},
 	}
+	for p, c := range map[Provider]ProviderConfig{ProviderGoogle: opts.Google, ProviderApple: opts.Apple} {
+		if c.Enabled() {
+			s.verifiers[p] = newTokenVerifier(p, c, func() time.Time { return s.now() })
+		}
+	}
+	return s
 }
 
 // ClientMeta describes the device a request came from.
@@ -348,6 +361,13 @@ func (s *Service) Login(ctx context.Context, audience Audience, rawEmail, passwo
 	if err != nil {
 		return nil, err
 	}
+	return s.openWebSession(ctx, p, meta, map[string]any{"audience": string(audience), "mfa": string(p.MFA)})
+}
+
+// openWebSession opens a browser session for a caller whose identity is
+// already proven (password, or a provider ID token).
+func (s *Service) openWebSession(ctx context.Context, p *Principal, meta ClientMeta, auditMeta map[string]any) (*Grant, error) {
+	audience := p.Audience
 	q := store.New(s.pool)
 	ttl := s.sessionTTL(audience)
 	if audience == AudienceAdmin && !p.MFA.Complete() {
@@ -381,7 +401,7 @@ func (s *Service) Login(ctx context.Context, audience Audience, rawEmail, passwo
 		grant = &Grant{Token: raw, ExpiresAt: expires, Principal: p}
 		return audit.Record(ctx, tx, audit.Entry{
 			ActorUserID: p.UserID, Action: "auth.login", TargetType: "user", TargetID: p.UserID,
-			Metadata: map[string]any{"audience": string(audience), "mfa": string(p.MFA)},
+			Metadata: auditMeta,
 		})
 	})
 	if err != nil {

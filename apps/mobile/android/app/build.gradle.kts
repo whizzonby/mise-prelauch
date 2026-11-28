@@ -17,7 +17,7 @@ val keystoreProperties = Properties().apply {
 
 android {
     // Proposed identifier, pending the owner's approval (SPRINT_10_AUDIT.md §9).
-    namespace = "tt.mise.customer"
+    namespace = "com.misett.app"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -31,7 +31,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "tt.mise.customer"
+        applicationId = "com.misett.app"
         minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode

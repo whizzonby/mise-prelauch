@@ -1,4 +1,4 @@
-package tt.mise.customer
+package com.misett.app
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

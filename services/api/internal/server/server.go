@@ -90,6 +90,8 @@ func NewIdentityService(cfg config.Config, pool *pgxpool.Pool) (*identity.Servic
 		TermsVersion:           cfg.TermsVersion,
 		CustomerAppURL:         cfg.CustomerAppURL,
 		AdminAppURL:            cfg.AdminAppURL,
+		Google:                 identity.ProviderConfig{ClientIDs: cfg.GoogleClientIDs, JWKSURL: cfg.GoogleKeysURL},
+		Apple:                  identity.ProviderConfig{ClientIDs: cfg.AppleClientIDs, JWKSURL: cfg.AppleKeysURL},
 	}), nil
 }
 

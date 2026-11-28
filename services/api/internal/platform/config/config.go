@@ -61,6 +61,15 @@ type Config struct {
 	// FCMServiceAccountFile is the path of a Google service account JSON used
 	// by the worker to send push notifications. Server-side only; empty: no push.
 	FCMServiceAccountFile string
+	// Sign in with Google / Apple: the accepted client ids (ID token audiences).
+	// Google: the web, Android and iOS OAuth client ids. Apple: the Services id
+	// (web) and the app bundle ids. Empty: that provider is switched off.
+	GoogleClientIDs []string
+	AppleClientIDs  []string
+	// GoogleKeysURL / AppleKeysURL override where provider signing keys are
+	// fetched. Never read from the environment: tests only.
+	GoogleKeysURL string
+	AppleKeysURL  string
 	// CustomerRegistrationEnabled opens POST /api/v1/auth/register. Off by
 	// default outside local: opening sign-ups is a business decision.
 	CustomerRegistrationEnabled bool
@@ -213,6 +222,8 @@ func Load() (Config, error) {
 		AdminAppURL:    strings.TrimRight(get("ADMIN_APP_URL", "http://localhost:3101"), "/"),
 		MobilePaymentReturnURL: get("MOBILE_PAYMENT_RETURN_URL", ""),
 		FCMServiceAccountFile:  get("FCM_SERVICE_ACCOUNT_FILE", ""),
+		GoogleClientIDs:        splitList(get("GOOGLE_CLIENT_IDS", "")),
+		AppleClientIDs:         splitList(get("APPLE_CLIENT_IDS", "")),
 
 		Mail: MailConfig{
 			Driver:   get("MAIL_DRIVER", "log"),

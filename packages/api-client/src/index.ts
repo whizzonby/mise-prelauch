@@ -130,6 +130,21 @@ export interface CustomerLoginResult {
   user: Customer;
 }
 
+/** Sign in with Google / Apple. `created` is true when the account is new. */
+export interface SocialLoginResult extends CustomerLoginResult {
+  created: boolean;
+}
+
+export type SocialProvider = "google" | "apple";
+
+export interface SocialLoginInput {
+  id_token: string;
+  nonce: string;
+  first_name?: string;
+  last_name?: string;
+  accept_terms: boolean;
+}
+
 export interface AdminLoginResult {
   token: string;
   expires_in: number;
@@ -864,6 +879,10 @@ export function createClient({ baseUrl, fetch: fetchImpl = fetch, headers: extra
         request<{ verified: boolean }>("/auth/verify-email", { method: "POST", body: { token }, cache: "no-store" }),
       login: (email: string, password: string) =>
         request<CustomerLoginResult>("/auth/login", { method: "POST", body: { email, password }, cache: "no-store" }),
+      social: (provider: SocialProvider, input: SocialLoginInput) =>
+        request<SocialLoginResult>(`/auth/social/${provider}`, { method: "POST", body: input, cache: "no-store" }),
+      identities: (token: string) =>
+        request<{ identities: { provider: SocialProvider; email?: string }[] }>("/me/identities", { token, cache: "no-store" }),
       logout: (token: string) =>
         request<{ signed_out: boolean }>("/auth/logout", { method: "POST", token, cache: "no-store" }),
       forgotPassword: (email: string) =>

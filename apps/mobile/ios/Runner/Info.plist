@@ -9,12 +9,21 @@
 		<array>
 			<dict>
 				<key>CFBundleURLName</key>
-				<string>tt.mise.customer</string>
+				<string>com.misett.app</string>
 				<key>CFBundleURLSchemes</key>
 				<array>
 					<!-- Set per configuration when iOS flavors are configured on a Mac:
 				     mise (production), mise-staging, mise-local. -->
 					<string>mise</string>
+				</array>
+			</dict>
+			<dict>
+				<!-- Sign in with Google returns here (ios/Flutter/SignIn.xcconfig). -->
+				<key>CFBundleURLName</key>
+				<string>google-sign-in</string>
+				<key>CFBundleURLSchemes</key>
+				<array>
+					<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
 				</array>
 			</dict>
 		</array>

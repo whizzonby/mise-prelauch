@@ -137,6 +137,11 @@ func (h *Handler) Routes(mux httpx.Router, l Limits) {
 	// limit applies: many phones can share one carrier address.
 	mux.Handle("POST /api/v1/auth/mobile/refresh", http.HandlerFunc(h.mobileRefresh))
 	mux.Handle("POST /api/v1/auth/mobile/logout", http.HandlerFunc(h.mobileLogout))
+	// Sign in with Google / Apple (social.go). Web BFF and app.
+	mux.Handle("GET /api/v1/auth/providers", http.HandlerFunc(h.socialProviders))
+	mux.Handle("POST /api/v1/auth/social/{provider}", l.Auth(http.HandlerFunc(h.socialLogin)))
+	mux.Handle("POST /api/v1/auth/mobile/social/{provider}", l.Auth(http.HandlerFunc(h.mobileSocialLogin)))
+	mux.Handle("GET /api/v1/me/identities", s.RequireCustomer(h.listIdentities))
 	mux.Handle("POST /api/v1/auth/password/forgot", l.Auth(http.HandlerFunc(h.forgotPassword)))
 	mux.Handle("POST /api/v1/auth/password/reset", l.Token(http.HandlerFunc(h.resetPassword)))
 	mux.Handle("GET /api/v1/me", s.RequireCustomer(h.customerMe))

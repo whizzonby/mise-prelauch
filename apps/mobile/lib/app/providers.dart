@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_client.dart';
 import '../core/authentication/session.dart';
+import '../core/authentication/social_sign_in.dart';
 import '../core/errors/app_error.dart';
 import '../core/storage/storage.dart';
 import 'environment.dart';
@@ -32,6 +33,9 @@ final apiClientProvider = Provider<ApiClient>((ref) {
 });
 
 final authApiProvider = Provider<AuthApi>((ref) => AuthApi(ref.watch(apiClientProvider), ref.watch(sessionManagerProvider)));
+
+/// Native Google / Apple sign-in sheets (overridden in tests).
+final socialSignInProvider = Provider<SocialSignIn>((ref) => SocialSignIn(ref.watch(environmentProvider)));
 
 // ---------------------------------------------------------------- auth state
 
@@ -93,6 +97,13 @@ class AuthController extends Notifier<AuthState> {
   Future<void> signIn(String email, String password) async {
     final c = await _api.login(email, password);
     state = SignedIn(c);
+  }
+
+  /// Signs in with a provider credential. Returns true when the account is new.
+  Future<bool> signInWith(SocialCredential credential) async {
+    final (c, created) = await _api.socialLogin(credential);
+    state = SignedIn(c);
+    return created;
   }
 
   Future<void> signOut() async {

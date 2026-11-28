@@ -14,6 +14,9 @@ class Environment {
     required this.pushEnabled,
     required this.crashReportingEnabled,
     required this.logHttp,
+    this.googleServerClientId,
+    this.googleIosClientId,
+    this.appleSignIn = false,
   });
 
   final MiseEnv env;
@@ -40,6 +43,17 @@ class Environment {
   /// Method, path and status only — never bodies or headers.
   final bool logHttp;
 
+  /// Sign in with Google: the web OAuth client id (the ID token's audience on
+  /// Android) and the iOS OAuth client id. Public values, not secrets. Null:
+  /// the Google button is hidden.
+  final String? googleServerClientId;
+  final String? googleIosClientId;
+
+  /// Sign in with Apple (iOS only; needs the capability on the App ID).
+  final bool appleSignIn;
+
+  bool get googleSignIn => googleServerClientId != null;
+
   bool get isProduction => env == MiseEnv.production;
 
   /// Test payment methods are never offered in a production build, whatever
@@ -56,6 +70,9 @@ class Environment {
     const scheme = String.fromEnvironment('MISE_APP_SCHEME');
     const push = bool.fromEnvironment('MISE_PUSH');
     const crash = bool.fromEnvironment('MISE_CRASH_REPORTING');
+    const googleServer = String.fromEnvironment('MISE_GOOGLE_SERVER_CLIENT_ID');
+    const googleIos = String.fromEnvironment('MISE_GOOGLE_IOS_CLIENT_ID');
+    const apple = bool.fromEnvironment('MISE_APPLE_SIGN_IN');
     final e = Environment(
       env: env,
       // Android emulator reaches the host machine's API (port 8090) at 10.0.2.2.
@@ -67,6 +84,9 @@ class Environment {
       pushEnabled: push,
       crashReportingEnabled: crash,
       logHttp: env == MiseEnv.local || env == MiseEnv.development,
+      googleServerClientId: googleServer.isEmpty ? null : googleServer,
+      googleIosClientId: googleIos.isEmpty ? null : googleIos,
+      appleSignIn: apple,
     );
     e.validate();
     return e;

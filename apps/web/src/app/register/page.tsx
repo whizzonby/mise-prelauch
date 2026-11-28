@@ -4,6 +4,7 @@ import Link from "next/link";
 import { register } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
 import { AuthShell } from "@/components/auth-shell";
+import { SocialButtons } from "@/components/social-buttons";
 import { safeNext } from "@/lib/safe-redirect";
 
 export const metadata: Metadata = { title: "Create an account" };
@@ -25,6 +26,7 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
       <p className="type-body-sm mt-3 text-muted">
         On the waitlist already? Use the same email address and your invitations and preferences come with you.
       </p>
+      <SocialButtons next={next || undefined} />
       <ActionForm
         action={register}
         hidden={next ? { next } : undefined}

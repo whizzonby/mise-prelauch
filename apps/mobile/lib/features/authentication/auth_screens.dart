@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../../app/providers.dart';
+import '../../core/authentication/social_sign_in.dart';
 import '../../core/errors/app_error.dart';
 import '../../design_system/design_system.dart';
 import '../../shared/links.dart';
@@ -70,6 +72,103 @@ class _FormError extends StatelessWidget {
   }
 }
 
+// ---------------------------------------------------------------- Google / Apple
+
+/// "Continue with Apple / Google". Shown on sign-in and register; hidden when
+/// the build has no provider configured. Continuing accepts the terms (said
+/// under the buttons), so a new account needs no extra step.
+class _SocialButtons extends ConsumerStatefulWidget {
+  const _SocialButtons({this.from});
+
+  final String? from;
+
+  @override
+  ConsumerState<_SocialButtons> createState() => _SocialButtonsState();
+}
+
+class _SocialButtonsState extends ConsumerState<_SocialButtons> {
+  String? _busy;
+  String? _error;
+
+  Future<void> _run(String provider, Future<SocialCredential> Function() sheet) async {
+    if (_busy != null) return;
+    setState(() {
+      _busy = provider;
+      _error = null;
+    });
+    try {
+      final credential = await sheet();
+      await ref.read(authControllerProvider.notifier).signInWith(credential);
+      if (mounted) context.go(widget.from ?? '/home');
+    } on SocialSignInCancelled {
+      // The person closed the sheet: nothing to say.
+    } on SocialSignInFailed catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } on AppError catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final social = ref.watch(socialSignInProvider);
+    final apple = social.appleAvailable;
+    final google = social.googleAvailable;
+    if (!apple && !google) return const SizedBox.shrink();
+    final link = MiseType.caption.copyWith(color: MiseColors.primary, decoration: TextDecoration.underline);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _FormError(_error),
+        if (apple) ...[
+          SizedBox(
+            height: 52,
+            child: SignInWithAppleButton(
+              text: 'Continue with Apple',
+              borderRadius: BorderRadius.zero,
+              onPressed: () => _run('apple', social.apple),
+            ),
+          ),
+          const SizedBox(height: MiseSpace.sm),
+        ],
+        if (google)
+          MiseButton.secondary(
+            label: 'Continue with Google',
+            busy: _busy == 'google',
+            onPressed: () => _run('google', social.google),
+          ),
+        const SizedBox(height: MiseSpace.sm),
+        Text.rich(
+          TextSpan(
+            style: MiseType.caption.copyWith(color: MiseColors.muted),
+            children: [
+              const TextSpan(text: 'By continuing, you agree to the Mise '),
+              TextSpan(text: 'terms', style: link, recognizer: TapGestureRecognizer()..onTap = () => openSitePage(ref, '/terms')),
+              const TextSpan(text: ' and '),
+              TextSpan(text: 'privacy notice', style: link, recognizer: TapGestureRecognizer()..onTap = () => openSitePage(ref, '/privacy')),
+              const TextSpan(text: '.'),
+            ],
+          ),
+        ),
+        const SizedBox(height: MiseSpace.lg),
+        Row(
+          children: [
+            const Expanded(child: Divider()),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: MiseSpace.sm),
+              child: Text('or with your email', style: MiseType.caption.copyWith(color: MiseColors.muted)),
+            ),
+            const Expanded(child: Divider()),
+          ],
+        ),
+        const SizedBox(height: MiseSpace.lg),
+      ],
+    );
+  }
+}
+
 // ---------------------------------------------------------------- sign in
 
 class SignInScreen extends ConsumerStatefulWidget {
@@ -128,6 +227,7 @@ class _SignInScreenState extends ConsumerState<SignInScreen> {
       intro: 'Welcome back. Your box, your meals and your messages are waiting.',
       banner: expired ? const NoticeBanner(message: 'Your session ended. Please sign in again.', tone: NoticeTone.warning) : null,
       children: [
+        _SocialButtons(from: widget.from),
         _FormError(_error),
         if (_unverified)
           Padding(
@@ -250,6 +350,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       title: 'Create your account',
       intro: 'One account for the app and mise.tt. We will send you an email to confirm it.',
       children: [
+        _SocialButtons(from: widget.from),
         _FormError(_error),
         AutofillGroup(
           child: Form(

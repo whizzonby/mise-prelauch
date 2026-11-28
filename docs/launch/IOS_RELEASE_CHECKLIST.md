@@ -5,8 +5,8 @@ iOS. Android results do not count as iOS verification.
 
 | # | Item | Status |
 |---|---|---|
-| 1 | Apple Developer Program membership (organisation) and App Store Connect app record | **Blocked**: none known |
-| 2 | Bundle id approved (`tt.mise.customer`, set in `ios/Runner.xcodeproj`); dev/staging bundle ids and URL schemes per build configuration | **Blocked**: proposed; configurations must be added on a Mac |
+| 1 | Apple Developer Program membership (organisation) and App Store Connect app record | **In progress**: organisation membership with D-U-N-S number, being created by the owner |
+| 2 | Bundle id approved (`com.misett.app`, set in `ios/Runner.xcodeproj`); dev/staging bundle ids and URL schemes per build configuration | **Approved** 28 Nov 2026; dev/staging configurations still to add (iOS builds run on Codemagic, no local Mac) |
 | 3 | Signing: team, certificates, provisioning profiles (never committed) | **Blocked** |
 | 4 | macOS build machine or CI runner with Xcode | **Blocked** |
 | 5 | `pod install`, build, run on simulator and an iPhone | **Blocked** (4) |

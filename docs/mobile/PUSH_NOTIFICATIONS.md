@@ -49,7 +49,7 @@ delivery emails (approved wording, the customer's delivery-updates preference). 
 | Real delivery through Firebase/APNs | **Blocked**: no Firebase project, no `google-services.json` / `GoogleService-Info.plist`, no APNs key, no Apple developer account |
 | Crash reporting (Crashlytics) | **Blocked**: same Firebase project; the app reports errors to its own log without personal data meanwhile |
 
-To enable: create the Firebase project (Android `tt.mise.customer[.dev|.staging]`, iOS bundle ids), add the configuration files to
+To enable: create the Firebase project (Android `com.misett.app[.dev|.staging]`, iOS bundle ids), add the configuration files to
 `android/app/` and `ios/Runner/` (git-ignored), apply the `com.google.gms.google-services` Gradle plugin, upload the APNs key in
 Firebase, set `FCM_SERVICE_ACCOUNT_FILE` on the worker, and build with `MISE_PUSH=true`.
 

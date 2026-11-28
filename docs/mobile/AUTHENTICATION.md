@@ -59,3 +59,29 @@ Biometric unlock is not built (optional in the brief): the keystore already requ
 Go: `internal/server/mobile_auth_test.go` (rotation, reuse, expiry, logout, revocation from the web, same-install sign-in, identical
 failure messages, staff refused, admin routes refused). Flutter: `test/core/foundation_test.dart` (single-flight refresh, refused
 refresh signs out, offline refresh keeps the session).
+
+## Sign in with Google and Apple (added 28 Nov 2026)
+
+Customers can continue with Google (web, Android, iOS) or Apple (web, iOS). The provider proves who the person is with an OpenID
+Connect ID token; the API (`internal/identity/idtoken.go`, `social.go`) verifies its RS256 signature against the provider's published
+keys, its issuer, audience (`GOOGLE_CLIENT_IDS` / `APPLE_CLIENT_IDS`), expiry and nonce. No provider secret is stored anywhere.
+
+| Surface | Flow | Endpoint |
+|---|---|---|
+| Web (`app.DOMAIN`) | `/auth/{provider}/start` redirects to the provider with `state` + `nonce` (httpOnly cookie, 10 min); the provider posts the ID token to `/auth/{provider}/callback` (`form_post`); the BFF checks `state` and calls the API. No provider script on our pages. | `POST /auth/social/{provider}` |
+| App | Native sheets: `google_sign_in` (Credential Manager / Google SDK), `sign_in_with_apple` (iOS only, hashed nonce). | `POST /auth/mobile/social/{provider}` |
+
+**Which account.** A known provider identity (`user_identities`, provider + subject) signs into its account. Otherwise the provider's
+**verified** email decides: an existing Mise account with that address is linked automatically (owner decision, 28 Nov 2026); if that
+account had never confirmed its email, its password is removed first, so someone who registered the address without owning it loses
+access. Otherwise a new, already-verified customer account is created with no password (the person can add one with "forgot
+password"). Staff-only accounts are refused (`account_unavailable`). New accounts need registration open (`registration_closed`).
+
+**Apple specifics.** Apple gives the name only once, to the app or the web callback, never in the token; we pass it on first sign-in.
+Apple may give a private relay address (`…@privaterelay.appleid.com`); to email those customers, register the sending domain and
+`MAIL_FROM` address under *Sign in with Apple for Email Communication* in the Apple developer account.
+
+**Follow-up.** Apple asks apps that delete accounts to revoke the Apple token. That needs an Apple private key (client secret) and is
+not built yet; account deletion still removes the Mise account and its `user_identities` rows.
+
+Setup steps for the provider consoles: `docs/launch/SOCIAL_SIGN_IN_SETUP.md`.

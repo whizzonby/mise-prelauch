@@ -127,6 +127,28 @@ func (q *Queries) CreateEmailChangeToken(ctx context.Context, arg CreateEmailCha
 	return err
 }
 
+const createIdentity = `-- name: CreateIdentity :exec
+INSERT INTO user_identities (user_id, provider, subject, email)
+VALUES ($1, $2, $3, $4)
+`
+
+type CreateIdentityParams struct {
+	UserID   string
+	Provider string
+	Subject  string
+	Email    *string
+}
+
+func (q *Queries) CreateIdentity(ctx context.Context, arg CreateIdentityParams) error {
+	_, err := q.db.Exec(ctx, createIdentity,
+		arg.UserID,
+		arg.Provider,
+		arg.Subject,
+		arg.Email,
+	)
+	return err
+}
+
 const createInvitation = `-- name: CreateInvitation :one
 INSERT INTO staff_invitations (email, email_canonical, name, role_key, token_hash, invited_by, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -302,6 +324,15 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 	return i, err
 }
 
+const deletePassword = `-- name: DeletePassword :exec
+DELETE FROM password_credentials WHERE user_id = $1
+`
+
+func (q *Queries) DeletePassword(ctx context.Context, userID string) error {
+	_, err := q.db.Exec(ctx, deletePassword, userID)
+	return err
+}
+
 const deleteStaleRefreshTokens = `-- name: DeleteStaleRefreshTokens :exec
 DELETE FROM mobile_refresh_tokens WHERE expires_at < now() - interval '30 days'
 `
@@ -407,6 +438,32 @@ func (q *Queries) FindLiveSession(ctx context.Context, arg FindLiveSessionParams
 		&i.FirstName,
 		&i.LastName,
 		&i.EmailVerifiedAt,
+	)
+	return i, err
+}
+
+const getIdentity = `-- name: GetIdentity :one
+
+SELECT id, user_id, provider, subject, email, created_at, last_used_at FROM user_identities WHERE provider = $1 AND subject = $2
+`
+
+type GetIdentityParams struct {
+	Provider string
+	Subject  string
+}
+
+// ---------------------------------------------------------------- provider identities (Google, Apple)
+func (q *Queries) GetIdentity(ctx context.Context, arg GetIdentityParams) (UserIdentity, error) {
+	row := q.db.QueryRow(ctx, getIdentity, arg.Provider, arg.Subject)
+	var i UserIdentity
+	err := row.Scan(
+		&i.ID,
+		&i.UserID,
+		&i.Provider,
+		&i.Subject,
+		&i.Email,
+		&i.CreatedAt,
+		&i.LastUsedAt,
 	)
 	return i, err
 }
@@ -840,6 +897,42 @@ func (q *Queries) ListStaff(ctx context.Context) ([]ListStaffRow, error) {
 	return items, nil
 }
 
+const listUserIdentities = `-- name: ListUserIdentities :many
+SELECT provider, email, created_at, last_used_at FROM user_identities WHERE user_id = $1 ORDER BY provider
+`
+
+type ListUserIdentitiesRow struct {
+	Provider   string
+	Email      *string
+	CreatedAt  time.Time
+	LastUsedAt time.Time
+}
+
+func (q *Queries) ListUserIdentities(ctx context.Context, userID string) ([]ListUserIdentitiesRow, error) {
+	rows, err := q.db.Query(ctx, listUserIdentities, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUserIdentitiesRow{}
+	for rows.Next() {
+		var i ListUserIdentitiesRow
+		if err := rows.Scan(
+			&i.Provider,
+			&i.Email,
+			&i.CreatedAt,
+			&i.LastUsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockRefreshToken = `-- name: LockRefreshToken :one
 SELECT rt.id, rt.session_id, rt.expires_at, rt.used_at, rt.revoked_at,
        s.user_id, s.revoked_at AS session_revoked_at, s.expires_at AS session_expires_at, u.status AS user_status
@@ -1154,6 +1247,20 @@ func (q *Queries) StartTOTPEnrolment(ctx context.Context, arg StartTOTPEnrolment
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const touchIdentity = `-- name: TouchIdentity :exec
+UPDATE user_identities SET last_used_at = now(), email = COALESCE($1, email) WHERE id = $2
+`
+
+type TouchIdentityParams struct {
+	Email *string
+	ID    string
+}
+
+func (q *Queries) TouchIdentity(ctx context.Context, arg TouchIdentityParams) error {
+	_, err := q.db.Exec(ctx, touchIdentity, arg.Email, arg.ID)
+	return err
 }
 
 const touchLogin = `-- name: TouchLogin :exec

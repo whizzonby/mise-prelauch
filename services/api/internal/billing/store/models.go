@@ -10,6 +10,20 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AccountDeletionRequest struct {
+	ID           string
+	UserID       string
+	Status       string
+	Reason       string
+	Acknowledged bool
+	Source       string
+	RequestedAt  time.Time
+	WithdrawnAt  *time.Time
+	HandledBy    *string
+	HandledAt    *time.Time
+	StaffNote    string
+}
+
 type AdminAlert struct {
 	ID           int64
 	DedupeKey    string
@@ -357,6 +371,18 @@ type CustomerHousehold struct {
 	Source     string
 	CreatedAt  time.Time
 	UpdatedAt  time.Time
+}
+
+type CustomerNotification struct {
+	ID        string
+	UserID    string
+	Type      string
+	Title     string
+	Body      string
+	Link      *string
+	DedupKey  string
+	ReadAt    *time.Time
+	CreatedAt time.Time
 }
 
 type CustomerPreference struct {
@@ -2194,6 +2220,20 @@ type PurchaseOrderRevision struct {
 	ApprovedAt time.Time
 }
 
+type PushDevice struct {
+	ID             string
+	UserID         string
+	SessionID      *string
+	InstallationID string
+	Platform       string
+	PushToken      string
+	AppVersion     *string
+	TokenUpdatedAt time.Time
+	CreatedAt      time.Time
+	RevokedAt      *time.Time
+	RevokedReason  *string
+}
+
 type QualityCheck struct {
 	ID          string
 	BatchID     string
@@ -3033,6 +3073,16 @@ type User struct {
 	LastLoginAt     *time.Time
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+}
+
+type UserIdentity struct {
+	ID         string
+	UserID     string
+	Provider   string
+	Subject    string
+	Email      *string
+	CreatedAt  time.Time
+	LastUsedAt time.Time
 }
 
 type UserRole struct {

@@ -1,0 +1,5 @@
+// Sign in with Google on iOS: the REVERSED iOS OAuth client id, e.g.
+// com.googleusercontent.apps.1234567890-abcdefg. Google returns to the app
+// through this URL scheme. Set the real value (or override it in Codemagic)
+// once the iOS OAuth client exists in Google Cloud. Not a secret.
+GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.not-configured

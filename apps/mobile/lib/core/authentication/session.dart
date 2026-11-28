@@ -7,6 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../api/api_client.dart';
 import '../errors/app_error.dart';
 import '../storage/storage.dart';
+import 'social_sign_in.dart';
 
 /// The signed-in customer, as `/me` and the login grant describe them.
 class Customer {
@@ -222,6 +223,28 @@ class AuthApi {
     );
     await session.store(TokenPair.fromJson(data));
     return Customer.fromJson(asMap(data['user']));
+  }
+
+  /// Sign in with Google / Apple. New accounts accept the terms: the buttons
+  /// say so. Returns the customer and whether the account was just created.
+  Future<(Customer, bool)> socialLogin(SocialCredential c) async {
+    final installation = await session.installationId();
+    final data = await api.post<Json>(
+      '/auth/mobile/social/${c.provider}',
+      asMap,
+      body: {
+        'id_token': c.idToken,
+        'nonce': ?c.nonce,
+        'first_name': ?c.firstName,
+        'last_name': ?c.lastName,
+        'accept_terms': true,
+        'device_name': SessionManager.deviceName(),
+        'installation_id': installation,
+      },
+      options: _noAuth,
+    );
+    await session.store(TokenPair.fromJson(data));
+    return (Customer.fromJson(asMap(data['user'])), data['created'] == true);
   }
 
   /// Answers the same whether or not the address is already registered.

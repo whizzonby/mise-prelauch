@@ -407,6 +407,128 @@ paths:
               schema: { $ref: "#/components/schemas/ErrorEnvelope" }
         "422": { $ref: "#/components/responses/Error" }
         "429": { $ref: "#/components/responses/Error" }
+  /api/v1/auth/providers:
+    get:
+      tags: [auth]
+      operationId: socialProviders
+      summary: The sign-in providers switched on (google, apple).
+      responses:
+        "200":
+          description: Provider list.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      providers: { type: array, items: { type: string, enum: [google, apple] } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+  /api/v1/auth/social/{provider}:
+    post:
+      tags: [auth]
+      operationId: socialLogin
+      summary: Customer sign-in with Google or Apple on the web (BFF).
+      description: |
+        The BFF passes the provider's ID token and the raw nonce it generated. The token's signature, issuer, audience, expiry and nonce
+        are checked. A known provider identity signs into its account; otherwise a Mise account with the same provider-verified email
+        is linked automatically; otherwise a new, verified customer account is created (needs `accept_terms`). Same response as
+        `/auth/login`, plus `created`.
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [google, apple] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SocialSignIn" }
+      responses:
+        "200":
+          description: A session.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      token: { type: string }
+                      expires_in: { type: integer }
+                      user: { $ref: "#/components/schemas/Customer" }
+                      created: { type: boolean }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { description: "`provider_token_invalid`", content: { application/json: { schema: { $ref: "#/components/schemas/ErrorEnvelope" } } } }
+        "403": { description: "`provider_email_unverified`, `account_unavailable` or `registration_closed`", content: { application/json: { schema: { $ref: "#/components/schemas/ErrorEnvelope" } } } }
+        "404": { description: "`provider_unavailable`", content: { application/json: { schema: { $ref: "#/components/schemas/ErrorEnvelope" } } } }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { description: "`provider_unreachable`", content: { application/json: { schema: { $ref: "#/components/schemas/ErrorEnvelope" } } } }
+  /api/v1/auth/mobile/social/{provider}:
+    post:
+      tags: [auth]
+      operationId: mobileSocialLogin
+      summary: Customer sign-in with Google or Apple in the Mise app.
+      description: Same rules as `/auth/social/{provider}`; returns a token pair plus `created`. The nonce is required for Apple.
+      parameters:
+        - { name: provider, in: path, required: true, schema: { type: string, enum: [google, apple] } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - { $ref: "#/components/schemas/SocialSignIn" }
+                - type: object
+                  properties:
+                    device_name: { type: string, maxLength: 80 }
+                    installation_id: { type: string, pattern: "^[A-Za-z0-9_-]{8,64}$" }
+      responses:
+        "200":
+          description: A token pair.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    allOf:
+                      - { $ref: "#/components/schemas/MobileTokenGrant" }
+                      - type: object
+                        properties: { created: { type: boolean } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /api/v1/me/identities:
+    get:
+      tags: [me]
+      operationId: listIdentities
+      summary: The sign-in providers linked to the customer's account.
+      security: [{ customerSession: [] }]
+      responses:
+        "200":
+          description: Linked providers.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      identities:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            provider: { type: string, enum: [google, apple] }
+                            email: { type: string }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
   /api/v1/auth/mobile/refresh:
     post:
       tags: [auth]
@@ -15029,6 +15151,15 @@ components:
       properties:
         request: { oneOf: [{ $ref: "#/components/schemas/DeletionRequest" }, { type: "null" }] }
         notice: { type: string }
+    SocialSignIn:
+      type: object
+      required: [id_token]
+      properties:
+        id_token: { type: string, maxLength: 8192, description: "The provider's OpenID Connect ID token." }
+        nonce: { type: string, maxLength: 256, description: "The raw nonce sent to the provider (Apple tokens carry its SHA-256 hex)." }
+        first_name: { type: string, maxLength: 80, description: "Used only for a new account (Apple gives the name to the app once)." }
+        last_name: { type: string, maxLength: 80 }
+        accept_terms: { type: boolean, description: "Required true when a new account is created." }
     MobileTokenGrant:
       type: object
       required: [token_type, access_token, access_expires_at, expires_in, refresh_token, refresh_expires_at, session_id]

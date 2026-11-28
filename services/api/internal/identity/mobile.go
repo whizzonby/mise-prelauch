@@ -91,6 +91,12 @@ func (s *Service) MobileLogin(ctx context.Context, rawEmail, password string, de
 	if err != nil {
 		return nil, err
 	}
+	return s.openMobileSession(ctx, p, name, installation, meta, map[string]any{"audience": string(AudienceCustomer), "client": "mobile"})
+}
+
+// openMobileSession opens a device session for a customer whose identity is
+// already proven (password, or a provider ID token).
+func (s *Service) openMobileSession(ctx context.Context, p *Principal, name, installation *string, meta ClientMeta, auditMeta map[string]any) (*MobileGrant, error) {
 	access, accessHash, err := newToken()
 	if err != nil {
 		return nil, err
@@ -129,7 +135,7 @@ func (s *Service) MobileLogin(ctx context.Context, rawEmail, password string, de
 		g.SessionID, p.SessionID = id, id
 		return audit.Record(ctx, tx, audit.Entry{
 			ActorUserID: p.UserID, Action: "auth.login", TargetType: "user", TargetID: p.UserID,
-			Metadata: map[string]any{"audience": string(AudienceCustomer), "client": "mobile"},
+			Metadata: auditMeta,
 		})
 	})
 	if err != nil {

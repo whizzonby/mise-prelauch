@@ -41,7 +41,7 @@ workflows:
       groups: [firebase]
       vars:
         # App Store Connect → the app → App Information → Apple ID (a number).
-        APP_STORE_APP_ID: "0000000000"
+        APP_STORE_APP_ID: "6840722344"
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.misett.mise

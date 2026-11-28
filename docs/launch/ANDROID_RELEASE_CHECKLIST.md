@@ -6,7 +6,7 @@ Nothing has been published. Publishing needs the owner's explicit approval.
 |---|---|---|
 | 1 | Google Play developer account (organisation) | **In progress**: organisation account with D-U-N-S number, being created by the owner |
 | 2 | Application id approved (`com.misett.mise`; dev `.dev`, beta `.staging`) | **Done**: `com.misett.mise` (28 Nov 2026; `com.misett.app` was taken at Apple) |
-| 3 | Upload key and Play App Signing; `android/key.properties` + keystore outside git (`.gitignore` covers `*.jks`, `*.keystore`, `key.properties`) | **Blocked**: no keystore exists |
+| 3 | Upload key and Play App Signing; `android/key.properties` + keystore outside git (`.gitignore` covers `*.jks`, `*.keystore`, `key.properties`) | **Done** 28 Nov 2026: upload key `upload` in `E:/FULL MISE DEV/keys/mise-upload.jks` (backed up by the owner). SHA-1 `77:9B:49:22:22:E2:01:36:15:38:96:5E:78:53:B5:D9:EA:B5:FB:36`, SHA-256 `F7:27:E1:5A:C2:63:04:F6:06:C8:ED:27:22:44:9E:C3:4A:41:29:C3:D2:B3:B0:E9:4C:F8:42:72:D7:B8:F6:C3`. Play App Signing key: add its fingerprints after the first upload |
 | 4 | Version: `pubspec.yaml` `version: 0.10.0+1` (build number must rise with every upload) | Ready |
 | 5 | Target SDK meets Play's current requirement (Flutter 3.38 default `targetSdk`; check at submission) | Check at submission |
 | 6 | Release build: `flutter build appbundle --release --flavor prod --dart-define=MISE_ENV=production --dart-define=MISE_API_BASE_URL=https://<api>/api/v1 --dart-define=MISE_SITE_URL=https://<site> --dart-define=MISE_MEDIA_BASE_URL=https://<app>` | **Blocked**: no production domain or signing |

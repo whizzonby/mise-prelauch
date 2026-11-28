@@ -16,7 +16,7 @@ All values below are public client ids, not secrets. Nothing from these consoles
 3. Configure:
    - API `.env.production`: `GOOGLE_CLIENT_IDS=<web id>,<android id(s)>,<ios id>`
    - Web: `GOOGLE_WEB_CLIENT_ID=<web id>`
-   - App build: `--dart-define=MISE_GOOGLE_SERVER_CLIENT_ID=<web id> --dart-define=MISE_GOOGLE_IOS_CLIENT_ID=<ios id>`
+   - App build: set in `apps/mobile/config/prod.json` (web id as server client id, iOS id)
    - iOS: `GOOGLE_REVERSED_CLIENT_ID` in `apps/mobile/ios/Flutter/SignIn.xcconfig` = the iOS URL scheme.
 
 ## Apple (developer.apple.com → Certificates, Identifiers & Profiles)

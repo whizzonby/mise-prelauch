@@ -1,0 +1,10 @@
+{
+  "MISE_ENV": "production",
+  "MISE_API_BASE_URL": "https://api.misett.com/api/v1",
+  "MISE_SITE_URL": "https://misett.com",
+  "MISE_MEDIA_BASE_URL": "https://app.misett.com",
+  "MISE_APP_SCHEME": "mise",
+  "MISE_GOOGLE_SERVER_CLIENT_ID": "128656735204-fdjn34h9hcfqdoiippv3ot2d32g461up.apps.googleusercontent.com",
+  "MISE_GOOGLE_IOS_CLIENT_ID": "128656735204-o23k57f2mariagbomp6j5s5ib76neepk.apps.googleusercontent.com",
+  "MISE_APPLE_SIGN_IN": "true"
+}

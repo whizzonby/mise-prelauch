@@ -79,10 +79,12 @@ func run() error {
 	// Sprint 10: the app's notification centre and push. Push stays off until
 	// a Firebase service account is configured (FCM_SERVICE_ACCOUNT_FILE).
 	inbox := appnotify.New(pool, nil)
+	push := "off"
 	if fcm, err := appnotify.LoadFCM(cfg.FCMServiceAccountFile); err != nil {
 		return err
 	} else if fcm != nil {
 		inbox.Pusher = fcm
+		push = "fcm:" + fcm.ProjectID
 	}
 	inbox.Register(runner)
 	(&notifications.CommerceSender{DB: pool, Identity: ids, Sender: sender, Inbox: inbox}).Register(runner)
@@ -161,7 +163,7 @@ func run() error {
 	host, _ := os.Hostname()
 	go launch.RunHeartbeat(ctx, pool, "worker@"+host)
 
-	slog.Info("worker started", "mail_driver", cfg.Mail.Driver, "test_payments", cfg.Commerce.TestProvider, "version", buildinfo.Version)
+	slog.Info("worker started", "mail_driver", cfg.Mail.Driver, "test_payments", cfg.Commerce.TestProvider, "push", push, "version", buildinfo.Version)
 	err = runner.Run(ctx)
 	slog.Info("worker stopped")
 	return err

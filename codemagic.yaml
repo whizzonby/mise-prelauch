@@ -1,0 +1,113 @@
+# Codemagic builds for the Mise app (apps/mobile). Setup: docs/launch/CODEMAGIC_SETUP.md
+#
+# Nothing secret lives in this file. Codemagic holds them:
+#   Team integrations   App Store Connect API key named "Mise ASC"
+#   Code signing        Android keystore "mise_upload"; iOS distribution
+#                       certificate + App Store profile for com.misett.mise
+#   Environment groups  "firebase"      GOOGLE_SERVICES_JSON, GOOGLE_SERVICE_INFO_PLIST (base64)
+#                       "google_play"   GCLOUD_SERVICE_ACCOUNT_CREDENTIALS (JSON)
+#
+# Build settings (API URL, client IDs, push on) come from apps/mobile/config/prod.json.
+# Start a build from the Codemagic UI, or push a tag like mobile-v0.10.0.
+
+definitions:
+  env: &env
+    flutter: 3.38.7
+    xcode: latest
+    cocoapods: default
+  scripts:
+    - &firebase
+      name: Firebase configuration
+      script: |
+        set -e
+        cd apps/mobile
+        echo "$GOOGLE_SERVICES_JSON" | base64 --decode > android/app/google-services.json
+        echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > ios/Runner/GoogleService-Info.plist
+        grep -q '"com.misett.mise"' android/app/google-services.json
+        grep -q '<string>com.misett.mise</string>' ios/Runner/GoogleService-Info.plist
+    - &pub_get
+      name: Dependencies
+      script: cd apps/mobile && flutter pub get
+
+workflows:
+  ios-testflight:
+    name: iOS → TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: Mise ASC
+    environment:
+      <<: *env
+      groups: [firebase]
+      vars:
+        # App Store Connect → the app → App Information → Apple ID (a number).
+        APP_STORE_APP_ID: "0000000000"
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.misett.mise
+    triggering:
+      events: [tag]
+      tag_patterns:
+        - pattern: "mobile-v*"
+    scripts:
+      - *firebase
+      - *pub_get
+      - name: Signing profiles
+        script: xcode-project use-profiles
+      - name: Build IPA
+        script: |
+          set -e
+          cd apps/mobile
+          LATEST=$(app-store-connect get-latest-build-number "$APP_STORE_APP_ID" 2>/dev/null || echo "$BUILD_NUMBER")
+          flutter build ipa --release \
+            --dart-define-from-file=config/prod.json \
+            --build-number=$((LATEST + 1)) \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - apps/mobile/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: true
+
+  android-internal:
+    name: Android → Play internal testing
+    max_build_duration: 45
+    instance_type: linux_x2
+    environment:
+      <<: *env
+      groups: [firebase, google_play]
+      android_signing: [mise_upload]
+    triggering:
+      events: [tag]
+      tag_patterns:
+        - pattern: "mobile-v*"
+    scripts:
+      - *firebase
+      - *pub_get
+      - name: Release signing
+        script: |
+          cat > apps/mobile/android/key.properties <<EOF
+          storeFile=$CM_KEYSTORE_PATH
+          storePassword=$CM_KEYSTORE_PASSWORD
+          keyAlias=$CM_KEY_ALIAS
+          keyPassword=$CM_KEY_PASSWORD
+          EOF
+      - name: Build app bundle
+        script: |
+          set -e
+          cd apps/mobile
+          LATEST=$(google-play get-latest-build-number --package-name com.misett.mise --tracks internal 2>/dev/null || echo "$BUILD_NUMBER")
+          flutter build appbundle --release --flavor prod \
+            --dart-define-from-file=config/prod.json \
+            --build-number=$((LATEST + 1))
+    artifacts:
+      - apps/mobile/build/app/outputs/bundle/prodRelease/*.aab
+      - apps/mobile/build/app/outputs/mapping/prodRelease/mapping.txt
+    publishing:
+      google_play:
+        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+        track: internal
+        # The app is a draft in Play until its first review; Play only accepts draft releases then.
+        submit_as_draft: true

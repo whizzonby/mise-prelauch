@@ -6,5 +6,6 @@
   "MISE_APP_SCHEME": "mise",
   "MISE_GOOGLE_SERVER_CLIENT_ID": "128656735204-fdjn34h9hcfqdoiippv3ot2d32g461up.apps.googleusercontent.com",
   "MISE_GOOGLE_IOS_CLIENT_ID": "128656735204-o23k57f2mariagbomp6j5s5ib76neepk.apps.googleusercontent.com",
-  "MISE_APPLE_SIGN_IN": "true"
+  "MISE_APPLE_SIGN_IN": "true",
+  "MISE_PUSH": "true"
 }

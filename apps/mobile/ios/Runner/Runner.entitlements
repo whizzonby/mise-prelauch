@@ -7,5 +7,9 @@
 	<array>
 		<string>Default</string>
 	</array>
+	<!-- Push notifications (APNs, delivered through Firebase). Codemagic signs
+	     release builds, so production is the right value here. -->
+	<key>aps-environment</key>
+	<string>production</string>
 </dict>
 </plist>

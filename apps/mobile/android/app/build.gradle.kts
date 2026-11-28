@@ -7,6 +7,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase config (push) is git-ignored: on a dev machine it sits in app/, on
+// Codemagic it is written from a secret. Without it the app builds with push off.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 // Release signing comes only from android/key.properties (never committed;
 // see docs/launch/ANDROID_RELEASE_CHECKLIST.md). Without it, release builds
 // are unsigned and cannot be uploaded or installed.

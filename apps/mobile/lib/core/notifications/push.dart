@@ -15,7 +15,7 @@ import 'deep_links.dart';
 
 /// Push notifications through Firebase Cloud Messaging (APNs via Firebase on
 /// iOS). Off unless the build sets MISE_PUSH=true *and* ships a Firebase
-/// configuration; neither exists yet (no Firebase project — Blocked).
+/// configuration (Firebase project mise-2348e; see docs/mobile/PUSH_NOTIFICATIONS.md).
 ///
 /// - Permission is asked only when the customer turns push on.
 /// - The token is sent to `POST /me/devices`; rotation re-registers it.

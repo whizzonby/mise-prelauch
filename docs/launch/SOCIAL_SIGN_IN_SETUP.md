@@ -23,13 +23,13 @@ All values below are public client ids, not secrets. Nothing from these consoles
 
 1. **Identifiers → App IDs → com.misett.mise**: tick **Sign in with Apple** (Enable as a primary App ID). Save. (The app's
    `Runner.entitlements` already asks for it.)
-2. **Identifiers → + → Services IDs**: description `Mise web`, identifier `com.misett.web`. Tick **Sign in with Apple → Configure**:
+2. **Identifiers → + → Services IDs**: description `Mise Signin`, identifier `com.misett.app` (the web Services ID; the app itself is `com.misett.mise`). Tick **Sign in with Apple → Configure**:
    primary App ID `com.misett.mise`; domains `app.misett.com`; return URL `https://app.misett.com/auth/apple/callback`.
 3. **Sign in with Apple for Email Communication** (Services → configure): add domain `misett.com` and the `MAIL_FROM` address, and
    publish the SPF record Apple shows, so mail reaches private relay addresses.
 4. Configure:
-   - API: `APPLE_CLIENT_IDS=com.misett.web,com.misett.mise`
-   - Web: `APPLE_SERVICES_ID=com.misett.web`
+   - API: `APPLE_CLIENT_IDS=com.misett.app,com.misett.mise`
+   - Web: `APPLE_SERVICES_ID=com.misett.app`
    - App build: `--dart-define=MISE_APPLE_SIGN_IN=true`
 
 ## Check

@@ -36,7 +36,9 @@ export function SocialButtons({ next }: { next?: string }) {
     <div className="mt-6 grid gap-3">
       {providers.includes("apple") ? (
         // Apple's guidelines: black button, white mark and text.
-        <a href={`/auth/apple/start${query}`} className={`${button} border-black bg-black text-white hover:border-black`}>
+        <a href={`/auth/apple/start${query}`} className={button}
+          style={{ backgroundColor: "#000", borderColor: "#000", color: "#fff" }}
+        >
           <AppleMark />
           Continue with Apple
         </a>

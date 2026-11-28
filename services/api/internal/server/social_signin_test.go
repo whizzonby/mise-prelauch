@@ -26,7 +26,7 @@ const (
 	testGoogleWebClient = "web-client.apps.googleusercontent.com"
 	testGoogleIOSClient = "ios-client.apps.googleusercontent.com"
 	testAppleServicesID = "com.misett.web"
-	testAppleBundleID   = "com.misett.app"
+	testAppleBundleID   = "com.misett.mise"
 )
 
 type fakeProvider struct {

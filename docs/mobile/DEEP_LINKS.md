@@ -28,6 +28,6 @@ the payment callback activity.
 ## Universal Links and App Links
 
 Not configured: **Blocked** on an approved domain (go-live blocker 1). When a domain exists: publish
-`/.well-known/assetlinks.json` (package `com.misett.app`, release signing certificate SHA-256) and
+`/.well-known/assetlinks.json` (package `com.misett.mise`, release signing certificate SHA-256) and
 `/.well-known/apple-app-site-association` (team id + bundle id), add an `autoVerify` https intent filter and the Associated Domains
 entitlement, and set `MISE_DEEP_LINK_HOST`. Email links can then open the app directly; until then they open the website.

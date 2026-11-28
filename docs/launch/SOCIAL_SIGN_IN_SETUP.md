@@ -10,9 +10,9 @@ All values below are public client ids, not secrets. Nothing from these consoles
 2. **Credentials → Create OAuth client id**:
    - **Web application** `Mise web`: authorised redirect URI `https://app.misett.com/auth/google/callback` (plus
      `http://localhost:3102/auth/google/callback` for local testing).
-   - **Android** `Mise Android`: package `com.misett.app`, SHA-1 of the **upload key** *and* (after the first Play upload) of the
+   - **Android** `Mise Android`: package `com.misett.mise`, SHA-1 of the **upload key** *and* (after the first Play upload) of the
      **Play App Signing key** (Play Console → Setup → App signing). One Android client per SHA-1.
-   - **iOS** `Mise iOS`: bundle id `com.misett.app`. Note its client id and the "iOS URL scheme" (reversed client id).
+   - **iOS** `Mise iOS`: bundle id `com.misett.mise`. Note its client id and the "iOS URL scheme" (reversed client id).
 3. Configure:
    - API `.env.production`: `GOOGLE_CLIENT_IDS=<web id>,<android id(s)>,<ios id>`
    - Web: `GOOGLE_WEB_CLIENT_ID=<web id>`
@@ -21,14 +21,14 @@ All values below are public client ids, not secrets. Nothing from these consoles
 
 ## Apple (developer.apple.com → Certificates, Identifiers & Profiles)
 
-1. **Identifiers → App IDs → com.misett.app**: tick **Sign in with Apple** (Enable as a primary App ID). Save. (The app's
+1. **Identifiers → App IDs → com.misett.mise**: tick **Sign in with Apple** (Enable as a primary App ID). Save. (The app's
    `Runner.entitlements` already asks for it.)
 2. **Identifiers → + → Services IDs**: description `Mise web`, identifier `com.misett.web`. Tick **Sign in with Apple → Configure**:
-   primary App ID `com.misett.app`; domains `app.misett.com`; return URL `https://app.misett.com/auth/apple/callback`.
+   primary App ID `com.misett.mise`; domains `app.misett.com`; return URL `https://app.misett.com/auth/apple/callback`.
 3. **Sign in with Apple for Email Communication** (Services → configure): add domain `misett.com` and the `MAIL_FROM` address, and
    publish the SPF record Apple shows, so mail reaches private relay addresses.
 4. Configure:
-   - API: `APPLE_CLIENT_IDS=com.misett.web,com.misett.app`
+   - API: `APPLE_CLIENT_IDS=com.misett.web,com.misett.mise`
    - Web: `APPLE_SERVICES_ID=com.misett.web`
    - App build: `--dart-define=MISE_APPLE_SIGN_IN=true`
 

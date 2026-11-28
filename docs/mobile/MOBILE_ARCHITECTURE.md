@@ -61,8 +61,8 @@ lists them. 63 newer major versions exist that are incompatible with Dart 3.10's
 `--dart-define`s, read once at start-up (`app/environment.dart`): `MISE_ENV` (local, development, staging, production),
 `MISE_API_BASE_URL`, `MISE_SITE_URL`, `MISE_MEDIA_BASE_URL`, `MISE_APP_SCHEME`, `MISE_DEEP_LINK_HOST`, `MISE_PUSH`,
 `MISE_CRASH_REPORTING`. Staging and production must use https; production refuses development hosts and never shows test payment
-methods even if the server lists them. Android flavors `dev` (`com.misett.app.dev`, scheme `mise-local`, cleartext only to
-10.0.2.2), `staging` (`.staging`, `mise-staging`), `prod` (`com.misett.app`, `mise`). The identifiers were **approved** by the owner on 28 Nov 2026
+methods even if the server lists them. Android flavors `dev` (`com.misett.mise.dev`, scheme `mise-local`, cleartext only to
+10.0.2.2), `staging` (`.staging`, `mise-staging`), `prod` (`com.misett.mise`, `mise`). The identifiers were **approved** by the owner on 28 Nov 2026
 (they are permanent once published).
 
 ## Start-up

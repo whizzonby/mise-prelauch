@@ -5,7 +5,7 @@ Nothing has been published. Publishing needs the owner's explicit approval.
 | # | Item | Status |
 |---|---|---|
 | 1 | Google Play developer account (organisation) | **In progress**: organisation account with D-U-N-S number, being created by the owner |
-| 2 | Application id approved (`com.misett.app`; dev `.dev`, beta `.staging`) | **Done**: approved by the owner 28 Nov 2026 |
+| 2 | Application id approved (`com.misett.mise`; dev `.dev`, beta `.staging`) | **Done**: `com.misett.mise` (28 Nov 2026; `com.misett.app` was taken at Apple) |
 | 3 | Upload key and Play App Signing; `android/key.properties` + keystore outside git (`.gitignore` covers `*.jks`, `*.keystore`, `key.properties`) | **Blocked**: no keystore exists |
 | 4 | Version: `pubspec.yaml` `version: 0.10.0+1` (build number must rise with every upload) | Ready |
 | 5 | Target SDK meets Play's current requirement (Flutter 3.38 default `targetSdk`; check at submission) | Check at submission |

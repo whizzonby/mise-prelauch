@@ -1,4 +1,4 @@
-package com.misett.app
+package com.misett.mise
 
 import io.flutter.embedding.android.FlutterFragmentActivity
 

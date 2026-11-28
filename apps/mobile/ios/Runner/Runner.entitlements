@@ -2,7 +2,7 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Sign in with Apple. The App ID com.misett.app must have the capability. -->
+	<!-- Sign in with Apple. The App ID com.misett.mise must have the capability. -->
 	<key>com.apple.developer.applesignin</key>
 	<array>
 		<string>Default</string>

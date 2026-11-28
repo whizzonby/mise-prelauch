@@ -27,7 +27,7 @@ flutter analyze
 flutter test --concurrency=1                         # one test file at a time
 ```
 
-Android flavors: `dev` (`com.misett.app.dev`, scheme `mise-local`), `staging`, `prod`.
+Android flavors: `dev` (`com.misett.mise.dev`, scheme `mise-local`), `staging`, `prod`.
 
 ```sh
 export GRADLE_USER_HOME="E:/FULL MISE DEV/.gradle"

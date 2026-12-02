@@ -167,5 +167,5 @@ minimal data to the AI provider; audit entries for every action.
 
 ## 12. Commits
 
-Checkpoints: `ccef649`, `27a5c0e`, `44b546a`, `e83c9bc`, `fdf9355`, `e108471`, `38e2758`. Final: see the commit that records this
+Checkpoints: `ccef649`, `27a5c0e`, `44b546a`, `e83c9bc`, `fdf9355`, `e108471`, `38e2758`. **Final implementation commit: `78f06de`** (on `sprint-10.1/culinary-intelligence`, not pushed).
 report's hash (`Sprint 10.1 report: record commit hash`).

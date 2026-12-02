@@ -67,6 +67,10 @@ type Price struct {
 	Note           string    `json:"note"`
 	RecordedByName string    `json:"recorded_by_name"`
 	CreatedAt      time.Time `json:"created_at"`
+	// Sprint 10.1.
+	ContractReference string `json:"contract_reference"`
+	DiscountIncluded  bool   `json:"discount_included"`
+	Verified          bool   `json:"verified"`
 }
 
 const productCols = `p.id, p.supplier_id, s.name, s.status, s.review_expires_on::text, p.kind, p.ingredient_id, i.name, i.base_unit,
@@ -130,7 +134,8 @@ func (s *Service) decorate(ctx context.Context, q db.Querier, items []Product, w
 
 func (s *Service) prices(ctx context.Context, q db.Querier, productID string) ([]Price, error) {
 	rows, err := q.Query(ctx, `SELECT pr.id, pr.amount_minor, pr.currency, pr.valid_from::text, pr.valid_until::text, pr.origin, pr.quotation_id::text,
-		pr.note, COALESCE(btrim(u.first_name || ' ' || u.last_name), ''), pr.created_at
+		pr.note, COALESCE(btrim(u.first_name || ' ' || u.last_name), ''), pr.created_at, pr.contract_reference, pr.discount_included,
+		EXISTS (SELECT 1 FROM supplier_price_verifications v WHERE v.price_id = pr.id)
 		FROM supplier_prices pr LEFT JOIN users u ON u.id = pr.recorded_by WHERE pr.product_id = $1
 		ORDER BY pr.valid_from DESC, pr.created_at DESC`, productID)
 	if err != nil {
@@ -474,6 +479,10 @@ type PriceInput struct {
 	ValidUntil  string `json:"valid_until"`
 	Origin      string `json:"origin"`
 	Note        string `json:"note"`
+	// Sprint 10.1: a contract's reference, and whether the amount is
+	// already net of purchasing discounts.
+	ContractReference string `json:"contract_reference"`
+	DiscountIncluded  bool   `json:"discount_included"`
 }
 
 // AddPrice records a new price. Earlier prices are kept: purchase orders
@@ -520,8 +529,15 @@ func RecordPrice(ctx context.Context, q db.Querier, actor, productID string, in 
 	if in.Origin == "" {
 		in.Origin = "price_list"
 	}
-	if !slices.Contains([]string{"price_list", "quotation", "verbal", "other"}, in.Origin) {
+	if !slices.Contains([]string{"price_list", "quotation", "verbal", "contract", "other"}, in.Origin) {
 		bad("origin", "Say where the price comes from.")
+	}
+	in.ContractReference = strings.TrimSpace(in.ContractReference)
+	if in.Origin == "contract" && in.ContractReference == "" {
+		bad("contract_reference", "Give the contract's reference.")
+	}
+	if runes(in.ContractReference) > 200 {
+		bad("contract_reference", "At most 200 characters.")
 	}
 	if runes(in.Note) > 300 {
 		bad("note", "At most 300 characters.")
@@ -536,9 +552,11 @@ func RecordPrice(ctx context.Context, q db.Querier, actor, productID string, in 
 		return notFoundIf(err)
 	}
 	var priceID string
-	if err := q.QueryRow(ctx, `INSERT INTO supplier_prices (product_id, amount_minor, currency, valid_from, valid_until, origin, quotation_id, note, recorded_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
-		productID, in.AmountMinor, in.Currency, from, until, in.Origin, nilIfEmpty(quotationID), in.Note, nilIfEmpty(actor)).Scan(&priceID); err != nil {
+	if err := q.QueryRow(ctx, `INSERT INTO supplier_prices (product_id, amount_minor, currency, valid_from, valid_until, origin, quotation_id, note, recorded_by,
+		contract_reference, discount_included)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id`,
+		productID, in.AmountMinor, in.Currency, from, until, in.Origin, nilIfEmpty(quotationID), in.Note, nilIfEmpty(actor),
+		in.ContractReference, in.DiscountIncluded).Scan(&priceID); err != nil {
 		return err
 	}
 	if ingredient != nil {

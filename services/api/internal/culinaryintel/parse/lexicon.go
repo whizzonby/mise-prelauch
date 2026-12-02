@@ -178,3 +178,10 @@ func anyWord(text string, words []string) (string, bool) {
 	}
 	return best, best != ""
 }
+
+// IsConsumable reports whether an ingredient name is a production consumable
+// (wood chips, foil, a paper bag) rather than food.
+func IsConsumable(name string) bool {
+	_, ok := anyWord(name, consumables)
+	return ok
+}

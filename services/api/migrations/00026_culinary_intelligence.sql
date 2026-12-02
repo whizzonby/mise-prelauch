@@ -52,7 +52,10 @@ ON CONFLICT (code) DO NOTHING;
 ALTER TABLE recipe_versions
     ADD COLUMN yield_quantity numeric(14, 3) CHECK (yield_quantity IS NULL OR yield_quantity > 0),
     ADD COLUMN yield_unit     text REFERENCES units_of_measure (code),
-    ADD CONSTRAINT recipe_versions_yield_pair CHECK ((yield_quantity IS NULL) = (yield_unit IS NULL));
+    ADD CONSTRAINT recipe_versions_yield_pair CHECK ((yield_quantity IS NULL) = (yield_unit IS NULL)),
+    -- false: an imported recipe whose document states no yield; yield_servings
+    -- then holds the column default and must not be used until confirmed.
+    ADD COLUMN yield_stated boolean NOT NULL DEFAULT true;
 
 -- +goose StatementBegin
 CREATE OR REPLACE FUNCTION recipe_version_guard() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -66,11 +69,11 @@ BEGIN
     -- Past the draft stage only the workflow columns move.
     IF (NEW.recipe_id, NEW.number, NEW.yield_servings, NEW.serving_size, NEW.serving_size_g, NEW.kitchen_prep_minutes,
         NEW.customer_cook_minutes, NEW.storage_instructions, NEW.packaging_instructions, NEW.customer_instructions,
-        NEW.dietary_tags, NEW.cross_contact_note, NEW.author_id, NEW.based_on, NEW.created_at, NEW.yield_quantity, NEW.yield_unit)
+        NEW.dietary_tags, NEW.cross_contact_note, NEW.author_id, NEW.based_on, NEW.created_at, NEW.yield_quantity, NEW.yield_unit, NEW.yield_stated)
        IS DISTINCT FROM
        (OLD.recipe_id, OLD.number, OLD.yield_servings, OLD.serving_size, OLD.serving_size_g, OLD.kitchen_prep_minutes,
         OLD.customer_cook_minutes, OLD.storage_instructions, OLD.packaging_instructions, OLD.customer_instructions,
-        OLD.dietary_tags, OLD.cross_contact_note, OLD.author_id, OLD.based_on, OLD.created_at, OLD.yield_quantity, OLD.yield_unit) THEN
+        OLD.dietary_tags, OLD.cross_contact_note, OLD.author_id, OLD.based_on, OLD.created_at, OLD.yield_quantity, OLD.yield_unit, OLD.yield_stated) THEN
         RAISE EXCEPTION 'recipe version % is % and cannot be edited', OLD.id, OLD.status USING ERRCODE = 'restrict_violation';
     END IF;
     IF OLD.status IN ('approved', 'published', 'archived') AND NEW.status IN ('draft', 'submitted', 'under_review', 'changes_requested') THEN
@@ -375,6 +378,9 @@ CREATE TABLE meal_kit_components (
     -- Recipe servings per kit portion (1 = one serving of the recipe).
     servings    numeric(8, 3) NOT NULL DEFAULT 1 CHECK (servings > 0),
     preparation text NOT NULL DEFAULT 'raw' CHECK (preparation IN ('raw', 'prepared')),
+    -- A recipe that another component already contains as a sub-recipe is
+    -- counted again only when it is a deliberate extra portion.
+    additional_portion boolean NOT NULL DEFAULT false,
     CONSTRAINT meal_kit_components_position UNIQUE (kit_id, position)
 );
 
@@ -504,6 +510,8 @@ CREATE TABLE price_change_assessments (
 );
 CREATE INDEX price_change_assessments_created_idx ON price_change_assessments (created_at DESC);
 
+INSERT INTO event_consumer_offsets (consumer) VALUES ('culinary_intel') ON CONFLICT DO NOTHING;
+
 -- ---------------------------------------------------------------- AI usage
 
 ALTER TABLE intelligence_runs DROP CONSTRAINT intelligence_runs_kind_check;
@@ -532,7 +540,7 @@ SELECT r, p FROM (VALUES
     ('admin',               ARRAY['recipe_intel.submit', 'recipe_intel.read', 'recipe_costing.read', 'recipe_commercial.read',
                                   'recipe_commercial.manage', 'market_prices.manage', 'intelligence_culinary.read']),
     ('culinary_director',   ARRAY['recipe_intel.submit', 'recipe_intel.read', 'recipe_costing.read', 'recipe_commercial.read',
-                                  'recipe_commercial.manage', 'recipe_documents.release', 'intelligence_culinary.read']),
+                                  'recipe_commercial.manage', 'recipe_documents.release']),
     ('finance',             ARRAY['recipe_intel.read', 'recipe_costing.read', 'recipe_commercial.read', 'recipe_commercial.manage',
                                   'recipe_commercial.approve', 'market_prices.manage', 'market_prices.approve', 'intelligence_culinary.read']),
     ('production_manager',  ARRAY['recipe_intel.read', 'recipe_costing.read']),
@@ -555,6 +563,7 @@ DELETE FROM intelligence_runs WHERE kind IN ('recipe_extraction', 'recipe_review
 ALTER TABLE intelligence_runs DROP CONSTRAINT intelligence_runs_kind_check;
 ALTER TABLE intelligence_runs ADD CONSTRAINT intelligence_runs_kind_check CHECK (kind IN ('ask', 'briefing', 'meal_concepts'));
 
+DELETE FROM event_consumer_offsets WHERE consumer = 'culinary_intel';
 DROP TABLE price_change_assessments;
 DROP TABLE culinary_intel_settings;
 DROP TABLE recipe_pricing_scenarios;
@@ -609,7 +618,7 @@ END;
 $$;
 -- +goose StatementEnd
 
-ALTER TABLE recipe_versions DROP CONSTRAINT recipe_versions_yield_pair, DROP COLUMN yield_unit, DROP COLUMN yield_quantity;
+ALTER TABLE recipe_versions DROP CONSTRAINT recipe_versions_yield_pair, DROP COLUMN yield_unit, DROP COLUMN yield_quantity, DROP COLUMN yield_stated;
 DELETE FROM units_of_measure WHERE code IN ('oz', 'lb', 'tsp', 'tbsp', 'fl_oz', 'cup', 'clove', 'bunch', 'stalk', 'sprig',
     'leaf', 'head', 'can', 'pack', 'handful', 'sheet', 'batch');
 ALTER TABLE units_of_measure DROP CONSTRAINT units_of_measure_dimension_check;

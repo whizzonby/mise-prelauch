@@ -68,6 +68,9 @@ type Version struct {
 	VersionSummary
 	RecipeID              string     `json:"recipe_id"`
 	YieldServings         int        `json:"yield_servings"`
+	// False when the servings were never stated (an imported recipe whose
+	// document gives no yield): YieldServings is then only a placeholder.
+	YieldStated           bool       `json:"yield_stated"`
 	// What one batch makes as a quantity (a sub-recipe's yield), if stated.
 	YieldQuantity         *string    `json:"yield_quantity"`
 	YieldUnit             *string    `json:"yield_unit"`
@@ -329,7 +332,7 @@ func (s *Service) version(ctx context.Context, q db.Querier, recipeID string, n 
 	var v Version
 	err := q.QueryRow(ctx, `
 		SELECT v.id, v.number, v.status, v.effective_from::text, v.change_summary, v.updated_at, v.published_at, v.recipe_id,
-		       v.yield_servings, trim_scale(v.yield_quantity)::text, v.yield_unit, v.serving_size, trim_scale(v.serving_size_g)::text, v.kitchen_prep_minutes, v.customer_cook_minutes,
+		       v.yield_servings, v.yield_stated, trim_scale(v.yield_quantity)::text, v.yield_unit, v.serving_size, trim_scale(v.serving_size_g)::text, v.kitchen_prep_minutes, v.customer_cook_minutes,
 		       v.storage_instructions, v.packaging_instructions, v.customer_instructions, v.dietary_tags, v.cross_contact_note,
 		       v.author_id, COALESCE(btrim(a.first_name || ' ' || a.last_name), ''), v.submitted_at, v.approved_at,
 		       COALESCE(btrim(ap.first_name || ' ' || ap.last_name), '')
@@ -337,7 +340,7 @@ func (s *Service) version(ctx context.Context, q db.Querier, recipeID string, n 
 		WHERE v.recipe_id = $1 AND ($2 = 0 OR v.number = $2)
 		ORDER BY v.number DESC LIMIT 1`, recipeID, n).Scan(
 		&v.ID, &v.Number, &v.Status, &v.EffectiveFrom, &v.ChangeSummary, &v.UpdatedAt, &v.PublishedAt, &v.RecipeID,
-		&v.YieldServings, &v.YieldQuantity, &v.YieldUnit, &v.ServingSize, &v.ServingSizeG, &v.KitchenPrepMinutes, &v.CustomerCookMinutes,
+		&v.YieldServings, &v.YieldStated, &v.YieldQuantity, &v.YieldUnit, &v.ServingSize, &v.ServingSizeG, &v.KitchenPrepMinutes, &v.CustomerCookMinutes,
 		&v.StorageInstructions, &v.PackagingInstructions, &v.CustomerInstructions, &v.DietaryTags, &v.CrossContactNote,
 		&v.AuthorID, &v.AuthorName, &v.SubmittedAt, &v.ApprovedAt, &v.ApprovedByName)
 	if err != nil {
@@ -509,6 +512,9 @@ func problems(v *Version) []string {
 	}
 	if !v.Nutrition.Complete {
 		out = append(out, "Nutrition per serving is incomplete (every figure and its source are needed).")
+	}
+	if !v.YieldStated {
+		out = append(out, "The number of servings was not stated in the submitted document. Confirm it before approval.")
 	}
 	if len(v.Components) > 0 {
 		// Production planning totals ingredient lines only; until it expands
@@ -880,7 +886,7 @@ func (s *Service) writeDraft(ctx context.Context, tx pgx.Tx, vid string, in Draf
 	if in.YieldServings != nil {
 		if *in.YieldServings < 1 || *in.YieldServings > 100 {
 			bad("yield_servings", "The recipe makes between 1 and 100 servings.")
-		} else if _, err := tx.Exec(ctx, `UPDATE recipe_versions SET yield_servings = $2 WHERE id = $1`, vid, *in.YieldServings); err != nil {
+		} else if _, err := tx.Exec(ctx, `UPDATE recipe_versions SET yield_servings = $2, yield_stated = true WHERE id = $1`, vid, *in.YieldServings); err != nil {
 			return err
 		}
 	}

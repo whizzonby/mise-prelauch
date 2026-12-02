@@ -23,6 +23,7 @@ import (
 	"mise.tt/api/internal/analytics"
 	"mise.tt/api/internal/behavior"
 	"mise.tt/api/internal/culinary"
+	"mise.tt/api/internal/culinaryintel"
 	"mise.tt/api/internal/finance"
 	"mise.tt/api/internal/finance/scenario"
 	"mise.tt/api/internal/forecasting"
@@ -37,6 +38,8 @@ const (
 	DomainCustomer    = "customer"
 	DomainOperational = "operational"
 	DomainGeneral     = "general"
+	// Sprint 10.1: recipe costing and commercial evaluation.
+	DomainCulinary = "culinary"
 )
 
 // DomainPermission is the intelligence permission each domain needs.
@@ -46,6 +49,7 @@ var DomainPermission = map[string]identity.Permission{
 	DomainCustomer:    identity.PermIntelligenceCustomerRead,
 	DomainOperational: identity.PermIntelligenceOperationalRead,
 	DomainGeneral:     identity.PermIntelligenceRead,
+	DomainCulinary:    identity.PermIntelligenceCulinaryRead,
 }
 
 // Fact is one number a tool returns. A nil Value means not available
@@ -98,6 +102,14 @@ type Args struct {
 	Query    string `json:"query,omitempty"`
 	Preset   string `json:"preset,omitempty"`
 	Horizon  string `json:"horizon_days,omitempty"`
+	// Sprint 10.1 culinary tools.
+	Recipe     string `json:"recipe,omitempty"`
+	Recipes    string `json:"recipes,omitempty"`
+	Kit        string `json:"kit,omitempty"`
+	Category   string `json:"category,omitempty"`
+	Ingredient string `json:"ingredient,omitempty"`
+	Percent    string `json:"percent,omitempty"`
+	PriceMinor string `json:"price_minor,omitempty"`
 }
 
 var argDescriptions = map[string]string{
@@ -107,6 +119,13 @@ var argDescriptions = map[string]string{
 	"query":        "Search words (3 to 200 characters).",
 	"preset":       "Scenario preset: base (observed values), conservative or optimistic (illustrative multipliers). Default base.",
 	"horizon_days": "Projection horizon in days: 30, 60, 90, 182 or 365. Default 90.",
+	"recipe":       "A recipe: its code (RCP-0001), id or name.",
+	"recipes":      "Comma-separated recipe codes or names (optional; default: every evaluated recipe).",
+	"kit":          "A meal kit's name or id.",
+	"category":     "A subscription category key or label (basic, standard, family, corporate, fitness, school_lunch, dietary_needs...).",
+	"ingredient":   "Ingredient name words (for example \"fish\", \"mozzarella\").",
+	"percent":      "A price change in percent, for example 20 or -10.",
+	"price_minor":  "A hypothetical selling price in TT$ cents.",
 }
 
 // Tool is one read-only tool.
@@ -168,6 +187,8 @@ type Toolbox struct {
 	Forecasting *forecasting.Service
 	Scenarios   *scenario.Service
 	Culinary    *culinary.Service
+	// Sprint 10.1: culinary intelligence (nil: culinary tools unavailable).
+	CulinaryIntel *culinaryintel.Service
 	Now         func() time.Time
 	AI          func(context.Context) AIStatus
 }

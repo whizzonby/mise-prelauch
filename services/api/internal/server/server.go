@@ -23,6 +23,7 @@ import (
 	"mise.tt/api/internal/commerce"
 	"mise.tt/api/internal/crm"
 	"mise.tt/api/internal/culinary"
+	"mise.tt/api/internal/culinaryintel"
 	"mise.tt/api/internal/customers"
 	"mise.tt/api/internal/delivery"
 	"mise.tt/api/internal/events"
@@ -138,6 +139,22 @@ func NewToolbox(cfg config.Config, pool *pgxpool.Pool, com *Commerce, an *analyt
 	asst := NewAssistant(cfg, box)
 	box.AI = asst.Status
 	return box, asst
+}
+
+// NewCulinaryIntel builds Sprint 10.1 culinary intelligence on the commerce
+// clock. Uploads need RECIPE_DOCUMENT_DIR; the AI review uses the assistant's
+// provider, switch and budget (none configured: deterministic only).
+func NewCulinaryIntel(cfg config.Config, pool *pgxpool.Pool, com *Commerce, cul *culinary.Service, alerts culinaryintel.Alerts, asst *intelligence.Assistant) *culinaryintel.Service {
+	s := culinaryintel.NewService(pool, cul)
+	s.Now = func() time.Time { return com.Service.Now() }
+	s.Alerts = alerts
+	if cfg.RecipeDocumentDir != "" {
+		s.Store = culinaryintel.FSStore{Dir: cfg.RecipeDocumentDir}
+	}
+	if asst != nil && asst.Provider != nil {
+		s.AI = &intelligence.CulinaryAI{A: asst}
+	}
+	return s
 }
 
 // NewBriefings is the scheduled briefing sender (worker).
@@ -474,6 +491,10 @@ func BuildWith(cfg config.Config, pool *pgxpool.Pool, limits Limits, ids *identi
 	fin, bx := NewFinance(pool, com), NewBehavior(pool, com)
 	(&finance.Handler{S: fin, Identity: ids}).Routes(mux)
 	box, asst := NewToolbox(cfg, pool, com, an, fin, bx, fc)
+	// Sprint 10.1: culinary intelligence (admin only), and its tools in Mise Intelligence.
+	ci := NewCulinaryIntel(cfg, pool, com, cul, bo, asst)
+	box.CulinaryIntel = ci
+	(&culinaryintel.Handler{S: ci, Identity: ids}).Routes(mux)
 	(&intelligence.Handler{Box: box, Assistant: asst, Identity: ids}).Routes(mux)
 	(&behavior.Handler{S: bx, Identity: ids, Customers: customerService, Limit: limits.Events.ByIP}).Routes(mux)
 	// Sprint 10: the app's notification centre, push devices and deletion requests.

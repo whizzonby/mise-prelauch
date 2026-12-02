@@ -175,6 +175,18 @@ const (
 	PermIntelligenceRecommendationReview Permission = "intelligence_recommendation.review"
 	PermIntelligenceConfigure            Permission = "intelligence.configure"
 	PermIntelligenceExport               Permission = "intelligence.export"
+
+	// Sprint 10.1: culinary intelligence, recipe costing and commercial evaluation.
+	PermRecipeIntelSubmit         Permission = "recipe_intel.submit"
+	PermRecipeIntelRead           Permission = "recipe_intel.read"
+	PermRecipeCostingRead         Permission = "recipe_costing.read"
+	PermRecipeCommercialRead      Permission = "recipe_commercial.read"
+	PermRecipeCommercialManage    Permission = "recipe_commercial.manage"
+	PermRecipeCommercialApprove   Permission = "recipe_commercial.approve"
+	PermMarketPricesManage        Permission = "market_prices.manage"
+	PermMarketPricesApprove       Permission = "market_prices.approve"
+	PermRecipeDocumentsRelease    Permission = "recipe_documents.release"
+	PermIntelligenceCulinaryRead  Permission = "intelligence_culinary.read"
 )
 
 // AllPermissions lists every permission the code checks.
@@ -211,6 +223,8 @@ var AllPermissions = []Permission{
 	PermFinanceExpensesRead, PermFinanceExpensesManage, PermFinanceExpensesApprove,
 	PermIntelligenceRead, PermIntelligenceAsk, PermIntelligenceExecutiveRead, PermIntelligenceFinancialRead, PermIntelligenceCustomerRead,
 	PermIntelligenceOperationalRead, PermIntelligenceScenarioRun, PermIntelligenceRecommendationReview, PermIntelligenceConfigure, PermIntelligenceExport,
+	PermRecipeIntelSubmit, PermRecipeIntelRead, PermRecipeCostingRead, PermRecipeCommercialRead, PermRecipeCommercialManage,
+	PermRecipeCommercialApprove, PermMarketPricesManage, PermMarketPricesApprove, PermRecipeDocumentsRelease, PermIntelligenceCulinaryRead,
 }
 
 // RoleCustomer is the role every registered customer holds.

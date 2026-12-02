@@ -12,6 +12,7 @@ import (
 	"mise.tt/api/internal/audit"
 	"mise.tt/api/internal/platform/db"
 	"mise.tt/api/internal/platform/httpx"
+	"mise.tt/api/internal/platform/outbox"
 	"mise.tt/api/internal/platform/qty"
 	"mise.tt/api/internal/vocab"
 )
@@ -513,11 +514,29 @@ func RecordSupplyCost(ctx context.Context, q db.Querier, actor string, c SupplyC
 	if runes(source) > 300 {
 		source = string([]rune(source)[:300])
 	}
-	_, err := q.Exec(ctx, `
+	var id string
+	if err := q.QueryRow(ctx, `
 		INSERT INTO ingredient_cost_references (ingredient_id, kind, label, amount_minor, currency, per_quantity, unit, source, origin, origin_id, effective_from, created_by)
-		VALUES ($1, 'ingredient', '', $2, $3, $4::numeric, $5, $6, $7, $8, $9, $10)`,
-		c.IngredientID, c.AmountMinor, c.Currency, c.PerQuantity.String(), c.Unit, source, c.Origin, nilIfEmpty(c.OriginID), c.EffectiveFrom, nilIfEmpty(actor))
-	return err
+		VALUES ($1, 'ingredient', '', $2, $3, $4::numeric, $5, $6, $7, $8, $9, $10) RETURNING id`,
+		c.IngredientID, c.AmountMinor, c.Currency, c.PerQuantity.String(), c.Unit, source, c.Origin, nilIfEmpty(c.OriginID), c.EffectiveFrom, nilIfEmpty(actor)).Scan(&id); err != nil {
+		return err
+	}
+	return priceChanged(ctx, q, c.IngredientID, c.Origin, id)
+}
+
+// EventPriceChanged tells culinary intelligence that an ingredient's price
+// changed, so draft cost assessments are recalculated (Sprint 10.1).
+const EventPriceChanged = "ingredient_price.changed"
+
+func priceChanged(ctx context.Context, q db.Querier, ingredientID, kind, ref string) error {
+	switch kind {
+	case "supplier_quote":
+		kind = "supplier_price"
+	case "purchase_order", "reference":
+		kind = "manual"
+	}
+	return outbox.Record(ctx, q, outbox.Event{Type: EventPriceChanged, AggregateType: "ingredient", AggregateID: ingredientID,
+		DedupeKey: kind + ":" + ref, Payload: map[string]any{"ingredient_id": ingredientID, "trigger_kind": kind, "trigger_ref": ref}})
 }
 
 // CostInput records a reference cost.
@@ -592,6 +611,11 @@ func (s *Service) AddCost(ctx context.Context, actor string, in CostInput) (*Cos
 			VALUES ($1, $2, $3, $4, $5::numeric, $6, $7, $8, $9) RETURNING id`,
 			nilIfEmpty(in.IngredientID), in.Kind, in.Label, in.AmountMinor, per.String(), in.Unit, in.Source, day, nilIfEmpty(actor)).Scan(&id); err != nil {
 			return err
+		}
+		if in.Kind == "ingredient" {
+			if err := priceChanged(ctx, tx, in.IngredientID, "reference", id); err != nil {
+				return err
+			}
 		}
 		return audit.Record(ctx, tx, audit.Entry{ActorUserID: actor, Action: "cost_reference.created", TargetType: "cost_reference", TargetID: id,
 			Metadata: map[string]any{"kind": in.Kind, "amount_minor": in.AmountMinor}})

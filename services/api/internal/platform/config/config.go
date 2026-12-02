@@ -103,6 +103,10 @@ type Config struct {
 
 	// Sprint 9.2: the language-model provider for Mise Intelligence.
 	AI AIConfig
+
+	// Sprint 10.1: where uploaded recipe documents are kept (a private
+	// directory outside any web root). Empty = uploads are refused.
+	RecipeDocumentDir string
 }
 
 // AIConfig: the language-model provider. Credentials come only from the
@@ -346,6 +350,7 @@ func Load() (Config, error) {
 	}
 	errs = append(errs, loadProviders(&cfg.Commerce, cfg.IsProduction())...)
 	errs = append(errs, loadAI(&cfg.AI)...)
+	cfg.RecipeDocumentDir = strings.TrimSpace(get("RECIPE_DOCUMENT_DIR", ""))
 	if v := strings.TrimSpace(os.Getenv("PAYMENTS_TEST_PROVIDER_SECRET")); v != "" {
 		if len(v) < 32 {
 			errs = append(errs, errors.New("PAYMENTS_TEST_PROVIDER_SECRET must be at least 32 characters"))

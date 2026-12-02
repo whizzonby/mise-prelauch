@@ -78,6 +78,8 @@ type CostPolicy struct {
 	WasteAllowanceBps *int64 `json:"waste_allowance_bps"`
 	// Discount on retail market estimates only, basis points.
 	RetailDiscountBps *int64 `json:"retail_discount_bps"`
+	// Simulator only: a hypothetical discount on every price.
+	HypotheticalDiscountBps *int64 `json:"hypothetical_discount_bps,omitempty"`
 }
 
 // Input is one batch to cost.
@@ -92,6 +94,8 @@ type Input struct {
 	Policy        CostPolicy `json:"policy"`
 	// Prices dated after AsOf, or expired by it, are flagged.
 	AsOf string `json:"as_of"`
+	// Simulator only: scales every quantity (a portion-size change).
+	QuantityFactor *qty.Q `json:"quantity_factor,omitempty"`
 }
 
 // LineResult is a costed line.
@@ -224,6 +228,10 @@ func Cost(in Input, conv Converter) *Result {
 		default:
 			lr.NetQuantity = str(*l.Quantity)
 			purchase := q(*l.Quantity)
+			if in.QuantityFactor != nil {
+				purchase.Mul(purchase, q(*in.QuantityFactor))
+				lr.Factors = append(lr.Factors, "portion_factor "+in.QuantityFactor.String())
+			}
 			if l.YieldPercent != nil && l.YieldPercent.Sign() > 0 {
 				// Buy more than is used: net ÷ usable share.
 				purchase.Quo(purchase, new(big.Rat).Quo(q(*l.YieldPercent), big.NewRat(100, 1)))
@@ -250,6 +258,10 @@ func Cost(in Input, conv Converter) *Result {
 				lr.Factors = append(lr.Factors, fmt.Sprintf("retail_discount %s%%", pct(*in.Policy.RetailDiscountBps)))
 			} else if l.Price.DiscountIncluded && in.Policy.RetailDiscountBps != nil && *in.Policy.RetailDiscountBps > 0 {
 				lr.Factors = append(lr.Factors, "discount_already_included")
+			}
+			if d := in.Policy.HypotheticalDiscountBps; d != nil && *d > 0 {
+				cost.Mul(cost, new(big.Rat).Sub(big.NewRat(1, 1), bps(*d)))
+				lr.Factors = append(lr.Factors, fmt.Sprintf("hypothetical_discount %s%%", pct(*d)))
 			}
 			if l.YieldPercent == nil && in.Policy.WasteAllowanceBps != nil && *in.Policy.WasteAllowanceBps > 0 {
 				cost.Mul(cost, new(big.Rat).Add(big.NewRat(1, 1), bps(*in.Policy.WasteAllowanceBps)))
@@ -281,6 +293,9 @@ func Cost(in Input, conv Converter) *Result {
 			lr.Note = err.Error()
 			gap(s.Name + ": " + err.Error())
 		default:
+			if in.QuantityFactor != nil {
+				share.Mul(share, q(*in.QuantityFactor))
+			}
 			cost := new(big.Rat).Mul(share, s.Sub.batch)
 			lr.cost, lr.CostMinor, lr.Status = cost, minorPtr(cost), "ok"
 			lr.PriceQuantity = ratStr(share)

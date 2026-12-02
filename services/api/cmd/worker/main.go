@@ -13,6 +13,7 @@ import (
 
 	"mise.tt/api/internal/analytics"
 	"mise.tt/api/internal/automation"
+	"mise.tt/api/internal/culinaryintel"
 	"mise.tt/api/internal/backoffice"
 	"mise.tt/api/internal/fulfillment"
 	"mise.tt/api/internal/intelligence"
@@ -130,6 +131,33 @@ func run() error {
 	runner.Register(automation.JobExecute, au.HandleExecute)
 	runner.Register(automation.JobEvent, au.HandleEvent)
 	runner.Register(automation.JobReportEmail, reports.HandleEmail)
+	// Sprint 10.1: recipe imports, evaluations and price-change reassessments
+	// (each its own retried job, so one failure never fails a batch).
+	box, asst := server.NewToolbox(cfg, pool, com, an, server.NewFinance(pool, com), server.NewBehavior(pool, com), server.NewForecasting(pool, com))
+	cul, _ := server.NewKitchen(cfg, pool, com, bo)
+	ci := server.NewCulinaryIntel(cfg, pool, com, cul, bo, asst)
+	box.CulinaryIntel = ci
+	runner.Register(culinaryintel.JobProcessBatch, ci.HandleProcessBatch)
+	runner.Register(culinaryintel.JobDraftItem, ci.HandleDraftItem)
+	runner.Register(culinaryintel.JobEvaluate, ci.HandleEvaluate)
+	runner.Register(culinaryintel.JobPriceChanged, ci.HandlePriceChanged)
+	go ci.Dispatcher(5*time.Second).Run(ctx, cfg.Commerce.SchedulerInterval)
+	go func() {
+		t := time.NewTicker(6 * time.Hour)
+		defer t.Stop()
+		for {
+			if n, err := ci.PurgeExpired(ctx); err != nil && ctx.Err() == nil {
+				slog.ErrorContext(ctx, "recipe document purge failed", "error", err.Error())
+			} else if n > 0 {
+				slog.InfoContext(ctx, "recipe documents purged", "count", n)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-t.C:
+			}
+		}
+	}()
 	go func() {
 		t := time.NewTicker(cfg.Commerce.SchedulerInterval)
 		defer t.Stop()

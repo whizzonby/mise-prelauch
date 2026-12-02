@@ -18,6 +18,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"mise.tt/api/internal/backoffice"
+	"mise.tt/api/internal/culinaryintel"
 	"mise.tt/api/internal/fulfillment"
 	"mise.tt/api/internal/identity"
 	"mise.tt/api/internal/notifications"
@@ -91,6 +92,8 @@ type harness struct {
 	ff *server.Fulfilment
 	// Sprint 10: push messages the worker would have sent.
 	push *fakePusher
+	// Sprint 10.1: culinary intelligence as the worker runs it (jobs, consumer).
+	ci *culinaryintel.Service
 }
 
 // testClock is the time the commerce services read. Tests move it forward
@@ -202,6 +205,7 @@ func newHarness(t *testing.T, mutate ...func(*config.Config, *server.Limits)) *h
 		TermsVersion:                "test-terms",
 		DataEncryptionKey:           []byte("0123456789abcdef0123456789abcdef"),
 		CatalogDemoEnabled:          false,
+		RecipeDocumentDir:           t.TempDir(),
 		Commerce: config.CommerceConfig{
 			CutoffWeekday: "thursday", CutoffTime: "23:59", TaxMode: "none", TaxLabel: "VAT", BusinessName: "Mise",
 			RenewalLead: 48 * time.Hour, RenewalRetryAfter: 24 * time.Hour, MaxPauseWeeks: 4, PendingTTL: 24 * time.Hour,
@@ -241,7 +245,7 @@ func newHarness(t *testing.T, mutate ...func(*config.Config, *server.Limits)) *h
 
 	// The supply-chain event consumer, as the worker wires it, with no
 	// settling delay so tests can dispatch events they just wrote.
-	_, prod := server.NewKitchen(cfg, pool, com, bo)
+	cul, prod := server.NewKitchen(cfg, pool, com, bo)
 	sc := server.NewSupplyChain(cfg, pool, com, bo, prod)
 	sc.Procurement.SettleDelay = 0
 	runner.Register(procurement.JobPlanReleased, sc.Procurement.HandlePlanReleased)
@@ -251,11 +255,20 @@ func newHarness(t *testing.T, mutate ...func(*config.Config, *server.Limits)) *h
 	(&notifications.DeliverySender{DB: pool, Identity: ids, Sender: sender, AppURL: cfg.CustomerAppURL, Inbox: inbox}).Register(runner)
 	(&notifications.ChatSender{DB: pool, Identity: ids, Sender: sender, AppURL: cfg.CustomerAppURL, Inbox: inbox}).Register(runner)
 
+	// Sprint 10.1: imports, evaluations and price-change jobs, as the worker wires them.
+	box, asst := server.NewToolbox(cfg, pool, com, server.NewAnalytics(pool, com), server.NewFinance(pool, com), server.NewBehavior(pool, com), server.NewForecasting(pool, com))
+	ci := server.NewCulinaryIntel(cfg, pool, com, cul, bo, asst)
+	box.CulinaryIntel = ci
+	runner.Register(culinaryintel.JobProcessBatch, ci.HandleProcessBatch)
+	runner.Register(culinaryintel.JobDraftItem, ci.HandleDraftItem)
+	runner.Register(culinaryintel.JobEvaluate, ci.HandleEvaluate)
+	runner.Register(culinaryintel.JobPriceChanged, ci.HandlePriceChanged)
+
 	handler, routes, err := server.BuildWith(cfg, pool, limits, ids, com)
 	if err != nil {
 		t.Fatalf("build server: %v", err)
 	}
-	return &harness{t: t, pool: pool, handler: handler, routes: routes, ids: ids, runner: runner, mailer: mailer, cfg: cfg, com: com, clock: clock, bo: bo, sc: sc, ff: ff, push: push}
+	return &harness{t: t, pool: pool, handler: handler, routes: routes, ids: ids, runner: runner, mailer: mailer, cfg: cfg, com: com, clock: clock, bo: bo, sc: sc, ff: ff, push: push, ci: ci}
 }
 
 // drainJobs runs queued jobs until none are ready, like the worker would.

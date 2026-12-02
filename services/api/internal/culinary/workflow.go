@@ -467,9 +467,9 @@ func (s *Service) Revise(ctx context.Context, p *identity.Principal, recipeID, s
 		number++
 		var vid string
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO recipe_versions (recipe_id, number, yield_servings, yield_quantity, yield_unit, serving_size, serving_size_g, kitchen_prep_minutes, customer_cook_minutes,
+			INSERT INTO recipe_versions (recipe_id, number, yield_servings, yield_stated, yield_quantity, yield_unit, serving_size, serving_size_g, kitchen_prep_minutes, customer_cook_minutes,
 			       storage_instructions, packaging_instructions, customer_instructions, dietary_tags, cross_contact_note, change_summary, author_id, based_on)
-			SELECT recipe_id, $2, yield_servings, yield_quantity, yield_unit, serving_size, serving_size_g, kitchen_prep_minutes, customer_cook_minutes,
+			SELECT recipe_id, $2, yield_servings, yield_stated, yield_quantity, yield_unit, serving_size, serving_size_g, kitchen_prep_minutes, customer_cook_minutes,
 			       storage_instructions, packaging_instructions, customer_instructions, dietary_tags, cross_contact_note, $3, $4, id
 			FROM recipe_versions WHERE id = $1 RETURNING id`, from, number, summary, p.UserID).Scan(&vid); err != nil {
 			return err

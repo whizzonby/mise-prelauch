@@ -23,12 +23,13 @@ func TestEveryRegionHasADeliveryZone(t *testing.T) {
 }
 
 func TestContradictions(t *testing.T) {
-	for _, bad := range [][]string{{"vegan", "pescatarian"}, {"vegetarian", "pescatarian"}, {NoDietaryPreference, "vegan"}} {
+	for _, bad := range [][]string{{NoDietaryPreference, "vegan"}} {
 		if Contradiction(bad) == "" {
 			t.Errorf("%v accepted", bad)
 		}
 	}
-	for _, ok := range [][]string{{"vegan", "vegetarian"}, {"halal", "no-pork"}, {NoDietaryPreference}, {}} {
+	// Households mix diets: a vegetarian and a pescatarian can share a plan.
+	for _, ok := range [][]string{{"vegan", "vegetarian"}, {"halal", "no-pork"}, {"vegetarian", "pescatarian"}, {"vegan", "pescatarian"}, {NoDietaryPreference}, {}} {
 		if msg := Contradiction(ok); msg != "" {
 			t.Errorf("%v refused: %s", ok, msg)
 		}

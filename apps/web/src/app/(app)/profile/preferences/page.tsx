@@ -37,7 +37,7 @@ export default async function PreferencesPage() {
           <ChoiceField
             name="dietary"
             legend="Dietary preferences"
-            hint="Choose any that apply. Vegan already includes vegetarian."
+            hint="Choose for everyone in your household, even if you differ: we suggest meals that suit at least one of you. Halal, no pork and no beef apply to every meal."
             options={[...ref.dietary, { key: "no-preference", label: "No specific preference" }]}
             selected={prefs.dietary}
           />

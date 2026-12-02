@@ -133,7 +133,7 @@ export function OnboardingFlow({
               <ChoiceField
                 name="dietary"
                 legend="Choose any that apply"
-                hint="Vegan already includes vegetarian. Allergies come next, separately."
+                hint="Choose for everyone in your household: we suggest meals that suit at least one of you. Halal, no pork and no beef apply to every meal. Allergies come next, separately."
                 options={[...reference.dietary, { key: "no-preference", label: "No specific preference" }]}
                 selected={data.dietary}
               />

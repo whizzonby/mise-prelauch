@@ -61,6 +61,12 @@ const NoDietaryPreference = "no-preference"
 // HardDietary are the dietary keys that exclude meals in recommendations.
 var HardDietary = []string{"vegetarian", "vegan", "pescatarian", "halal", "no-pork", "no-beef"}
 
+// PersonalDietary differ between people in one household (a vegetarian
+// and a pescatarian at the same table): a meal needs to suit at least one of
+// those chosen. The other hard keys (halal, no pork, no beef) usually apply to
+// the whole household, so every meal must satisfy each of them.
+var PersonalDietary = []string{"vegetarian", "vegan", "pescatarian"}
+
 // Satisfies reports whether a meal's tags meet one dietary requirement. A
 // vegan meal also suits a vegetarian or pescatarian; a vegetarian meal suits a
 // pescatarian.
@@ -77,15 +83,12 @@ func Satisfies(mealTags []string, want string) bool {
 }
 
 // Contradiction returns a message when dietary choices cannot all hold, or "".
+// Choices describe a household, whose members can differ (vegetarians beside
+// pescatarians or meat eaters), so diets may be combined; only "no specific
+// preference" cannot be combined with a preference.
 func Contradiction(keys []string) string {
-	has := func(k string) bool { return slices.Contains(keys, k) }
-	switch {
-	case has(NoDietaryPreference) && len(keys) > 1:
+	if slices.Contains(keys, NoDietaryPreference) && len(keys) > 1 {
 		return "\"No specific preference\" cannot be combined with other choices."
-	case has("vegan") && has("pescatarian"):
-		return "Vegan and pescatarian do not go together: pescatarian meals include fish. Choose one."
-	case has("vegetarian") && has("pescatarian"):
-		return "Vegetarian and pescatarian do not go together: pescatarian meals include fish. Choose one."
 	}
 	return ""
 }

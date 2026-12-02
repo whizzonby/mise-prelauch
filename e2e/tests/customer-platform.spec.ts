@@ -46,10 +46,8 @@ test("onboarding saves each answer, resumes after a reload, and refuses contradi
   await page.reload();
   await expect(page.getByRole("heading", { name: "Any dietary preferences?" })).toBeVisible();
 
+  // A household can mix diets (a vegan and a pescatarian at the same table).
   await page.getByText("Vegan", { exact: true }).click();
-  await page.getByText("Pescatarian", { exact: true }).click();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "do not go together" })).toBeVisible();
   await page.getByText("Pescatarian", { exact: true }).click();
   await page.getByRole("button", { name: "Continue" }).click();
 

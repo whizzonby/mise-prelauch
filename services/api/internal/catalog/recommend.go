@@ -54,8 +54,10 @@ const candidateLimit = 200
 
 // Recommend ranks published meals for a customer.
 //
-// Hard rules: a meal must satisfy every "hard" dietary choice (vegetarian,
-// vegan, pescatarian, halal, no pork, no beef), and a meal that declares an
+// Hard rules: preferences describe a household. A meal must suit at least one
+// of the personal diets chosen (vegetarian, vegan, pescatarian: members can
+// differ) and every household-wide one (halal, no pork, no beef), and a meal
+// that declares an
 // allergen the customer listed is never suggested. A meal whose allergens are
 // not yet declared can still be suggested to someone with allergies, ranked
 // lower, and the card says its allergens are unconfirmed.
@@ -63,9 +65,12 @@ func (s *Service) Recommend(ctx context.Context, t Taste, limit int) (*Recommend
 	if limit < 1 || limit > 24 {
 		limit = 6
 	}
-	var hard []string
+	var hard, personal []string
 	for _, d := range t.Dietary {
-		if slices.Contains(vocab.HardDietary, d) {
+		switch {
+		case slices.Contains(vocab.PersonalDietary, d):
+			personal = append(personal, d)
+		case slices.Contains(vocab.HardDietary, d):
 			hard = append(hard, d)
 		}
 	}
@@ -100,7 +105,16 @@ func (s *Service) Recommend(ctx context.Context, t Taste, limit int) (*Recommend
 		var reasons []string
 		score := 0
 		tags := termKeys(m.Dietary)
-		for _, d := range hard {
+		var suits []string
+		for _, d := range personal {
+			if vocab.Satisfies(tags, d) {
+				suits = append(suits, d)
+			}
+		}
+		if len(personal) > 0 && len(suits) == 0 {
+			continue // suits no one in the household with a personal diet
+		}
+		for _, d := range append(hard, suits...) {
 			reasons = append(reasons, "Suits your "+lower(vocab.Dietary.Label(d))+" preference")
 		}
 		for _, d := range t.Dietary {

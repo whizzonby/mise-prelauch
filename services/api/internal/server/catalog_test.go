@@ -367,4 +367,18 @@ func TestRecommendationsFollowPreferencesAndAllergies(t *testing.T) {
 	if res.Data["personalised"] != true || !strings.Contains(res.Data["notice"].(string), "does not guarantee") {
 		t.Errorf("recommendation notice = %v", res.Data["notice"])
 	}
+	// A mixed household (a vegetarian and a pescatarian): meals that suit at
+	// least one of them, never a meal that suits neither.
+	k.published("Grilled snapper", map[string]any{"dietary_tags": []string{"pescatarian"}, "protein": "fish", "allergen_status": "declared", "allergens": []string{"fish"}})
+	h.wantStatus(h.do("PUT", "/api/v1/me/preferences", map[string]any{"dietary": []string{"vegetarian", "pescatarian"},
+		"meal_interests": []string{}, "max_cook_minutes": nil, "allergies": []map[string]any{{"allergen": "peanuts"}}}, me), http.StatusOK)
+	res = h.do("GET", "/api/v1/me/recommendations", nil, me)
+	got = nil
+	for _, it := range list(t, res.Data["items"]) {
+		got = append(got, obj(t, obj(t, it)["meal"])["name"].(string))
+	}
+	slices.Sort(got)
+	if strings.Join(got, ",") != "Curried channa,Grilled snapper,Pumpkin soup" {
+		t.Errorf("mixed household recommendations = %v", got)
+	}
 }

@@ -172,10 +172,14 @@ func TestHouseholdPreferencesAndAllergies(t *testing.T) {
 		t.Errorf("household = %v", hh)
 	}
 
-	// Preferences that cannot all be true are refused, with a reason.
-	for _, bad := range [][]string{{"vegan", "pescatarian"}, {"vegetarian", "pescatarian"}, {"no-preference", "vegan"}, {"carnivore"}} {
+	// Unknown keys and "no specific preference" with a preference are refused.
+	for _, bad := range [][]string{{"no-preference", "vegan"}, {"carnivore"}} {
 		res := h.do("PUT", "/api/v1/me/preferences", map[string]any{"dietary": bad}, me)
 		h.wantError(res, http.StatusUnprocessableEntity, "validation_failed")
+	}
+	// A household can mix diets (a vegetarian beside a pescatarian).
+	for _, ok := range [][]string{{"vegetarian", "pescatarian"}, {"vegan", "pescatarian", "halal"}} {
+		h.wantStatus(h.do("PUT", "/api/v1/me/preferences", map[string]any{"dietary": ok}, me), http.StatusOK)
 	}
 	res = h.do("PUT", "/api/v1/me/preferences", map[string]any{"dietary": []string{"no-preference"}}, me)
 	h.wantStatus(res, http.StatusOK)

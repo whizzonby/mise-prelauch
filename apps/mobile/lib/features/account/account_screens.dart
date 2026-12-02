@@ -418,6 +418,12 @@ class _PreferencesScreenState extends ConsumerState<PreferencesScreen> {
               ]),
               const SizedBox(height: MiseSpace.xl),
               Text('Dietary preferences', style: MiseType.h4),
+              const SizedBox(height: 4),
+              Text(
+                'Choose for everyone in your household, even if you differ: we suggest meals that suit at least one of you. '
+                'Halal, no pork and no beef apply to every meal.',
+                style: MiseType.bodySmall,
+              ),
               const SizedBox(height: MiseSpace.sm),
               Wrap(spacing: 6, runSpacing: 6, children: [
                 for (final t in r.$1)

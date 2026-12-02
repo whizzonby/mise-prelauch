@@ -390,6 +390,10 @@ func (s *Service) createDraft(ctx context.Context, p *identity.Principal, itemID
 		}
 		m := match.Find(in.Name, plain)
 		ms = append(ms, mrow{i, m})
+		if in.Quantity != nil && in.Unit == "" && in.UnitText == "" {
+			// A bare count ("5 large eggs") is a count of pieces.
+			in.Unit = "piece"
+		}
 		if m.Status != "matched" || in.Quantity == nil || in.Unit == "" {
 			continue
 		}

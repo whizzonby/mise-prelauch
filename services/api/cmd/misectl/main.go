@@ -9,6 +9,7 @@
 //	misectl production seed-demo               (a released demo production plan; local only, needs the worker)
 //	misectl analytics catalog                  (prints the metric catalogue)
 //	misectl analytics backfill -from 2026-11-01 -to 2026-11-30   (recompute daily snapshots; idempotent)
+//	misectl culinary seed-demo -email a@b.c    (workbook demo prices as unverified estimates, test policy, the recipe document; local only)
 //	misectl delivery seed-demo [-ready]        (demo zone, days, partner and courier; -ready also completes the newest demo plan; local only)
 //	misectl events replay -consumer procurement|fulfillment|analytics|automation -from 0   (re-deliver domain events after an id; consumers are idempotent)
 //	misectl events backfill-commerce          (publish commerce facts recorded before commerce emitted events; idempotent)
@@ -187,6 +188,23 @@ func run(args []string) error {
 		}
 		fmt.Printf("demo delivery ready: zone %s, %d service days, partner %s, courier %s, batches completed %v, fulfillments created %d\n",
 			out.Zone, len(out.ServiceDays), out.Partner, out.Courier, out.Completed, out.Obligations)
+		return nil
+
+	case "culinary seed-demo":
+		fs := flag.NewFlagSet("culinary seed-demo", flag.ContinueOnError)
+		email := fs.String("email", "", "a staff account with recipe_intel.submit and ingredients.manage")
+		if err := fs.Parse(args[2:]); err != nil {
+			return err
+		}
+		if *email == "" {
+			return errors.New("usage: misectl culinary seed-demo -email owner@example.com")
+		}
+		out, err := server.SeedDemoCulinary(ctx, cfg, pool, *email)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("culinary demo: %d ingredients, %d unverified demo estimates, test policy %s, %d test categories, submission %s (the worker extracts and evaluates it)\n",
+			out.Ingredients, out.Estimates, out.Policy, out.Categories, out.Batch)
 		return nil
 
 	case "analytics catalog":

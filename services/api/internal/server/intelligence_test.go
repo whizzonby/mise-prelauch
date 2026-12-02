@@ -93,6 +93,11 @@ func TestIntelligenceToolsReturnTheAuthoritativeNumbers(t *testing.T) {
 			args = nil
 		case "knowledge_search":
 			args = map[string]any{"query": "collected payments"}
+		case "get_recipe_cost_breakdown", "get_meal_kit_cost", "get_recipe_cost_drivers", "get_recipe_validation_findings", "get_subscription_category_fit",
+			"compare_recipe_costs", "run_recipe_pricing_scenario", "get_supplier_price_impact", "get_subscription_contribution", "get_pending_recipe_reviews":
+			// Sprint 10.1 culinary tools take recipe/kit/plan arguments and need
+			// evaluated recipes: TestCulinaryToolsInMiseIntelligence covers them.
+			continue
 		}
 		res := runTool(h, name, args, owner)
 		h.wantStatus(res, http.StatusOK)

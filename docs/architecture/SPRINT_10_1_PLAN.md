@@ -71,5 +71,5 @@ app changes.
 - [x] Stage 4 service, HTTP, jobs, price monitoring
 - [x] Stage 5 AI review + 10 Intelligence tools (AI extraction deferred: deterministic parser is the extractor)
 - [x] Stage 6 OpenAPI/client + integration tests (RBAC matrix 488 routes, contract test pass)
-- [ ] Stage 7 admin UI, seeder, Playwright, screenshots
-- [ ] Stage 8 docs, regression, report, commit
+- [x] Stage 7 admin UI, seeder, Playwright (3/3), screenshots
+- [x] Stage 8 docs, regression, report, commit (docs/SPRINT_10_1_REPORT.md)

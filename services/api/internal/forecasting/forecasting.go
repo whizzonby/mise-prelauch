@@ -624,6 +624,7 @@ func (s *Service) Ingredients(ctx context.Context, runID, week string) (*Ingredi
 			if err != nil {
 				return err
 			}
+			start := len(lines)
 			rows, err := tx.Query(ctx, `
 				SELECT v.id, v.yield_servings, m.servings, l.id, l.ingredient_id, trim_scale(l.quantity)::text, l.unit, l.preparation,
 				       trim_scale(l.yield_percent)::text, ing.base_unit, ing.active, ing.name
@@ -647,6 +648,31 @@ func (s *Service) Ingredients(ctx context.Context, runID, week string) (*Ingredi
 			rows.Close()
 			if err := rows.Err(); err != nil {
 				return err
+			}
+			// Sub-recipes, scaled to one batch, from the versions published for the week.
+			bom, err := culinary.ExpandComponents(ctx, tx, version, culinary.SubPick{Week: w})
+			if err != nil {
+				var se *culinary.SubRecipeError
+				if !errors.As(err, &se) {
+					return err
+				}
+				// Not counted at all rather than counted without its sub-recipe.
+				lines = lines[:start]
+				out.NoRecipe = append(out.NoRecipe, v.MealName+" (the "+se.Error()+")")
+				continue
+			}
+			if len(bom) > 0 {
+				var yield, servings int32
+				if err := tx.QueryRow(ctx, `SELECT v.yield_servings, m.servings FROM recipe_versions v JOIN recipes r ON r.id = v.recipe_id
+					JOIN meals m ON m.id = r.meal_id WHERE v.id = $1`, version).Scan(&yield, &servings); err != nil {
+					return err
+				}
+				for _, b := range bom {
+					f := b.Factor
+					lines = append(lines, production.RequirementLine{Ref: v.MealID, VersionID: b.VersionID, LineID: b.LineID, IngredientID: b.IngredientID,
+						IngredientName: b.IngredientName, Amount: b.Quantity.String(), Unit: b.Unit, Preparation: b.Preparation, YieldPercent: b.YieldPercent,
+						BaseUnit: b.BaseUnit, Active: b.Active, Kits: kits, ServingsPerKit: int(servings), YieldServings: int(yield), Factor: &f})
+				}
 			}
 		}
 		needs, err := production.AggregateRequirements(ctx, conv, lines)

@@ -2,6 +2,7 @@ package culinary
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -359,6 +360,17 @@ func (s *Service) Publish(ctx context.Context, p *identity.Principal, recipeID s
 			return err
 		}
 		number = v.Number
+		// Every sub-recipe must be published for that week, or production
+		// could not expand it into ingredient requirements.
+		if len(v.Components) > 0 {
+			if _, err := ExpandComponents(ctx, tx, v.ID, SubPick{Week: week}); err != nil {
+				var se *SubRecipeError
+				if errors.As(err, &se) {
+					return conflict("sub_recipe_not_ready", "The "+se.Error()+". Publish it for that week first.")
+				}
+				return err
+			}
+		}
 		if err := s.review(ctx, tx, v, p.UserID, "publish", "published", ""); err != nil {
 			return err
 		}

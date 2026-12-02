@@ -4,12 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"mise.tt/api/internal/audit"
+	"mise.tt/api/internal/culinary"
 	"mise.tt/api/internal/platform/db"
 	"mise.tt/api/internal/platform/httpx"
 	"mise.tt/api/internal/vocab"
@@ -520,6 +522,29 @@ func (s *Service) Label(ctx context.Context, id string) (*Label, error) {
 			name += " (" + line.Preparation + ")"
 		}
 		l.Ingredients = append(l.Ingredients, name)
+	}
+	// Sub-recipes as compound ingredients: "Red Curry Paste (lemongrass, garlic, ...)".
+	if len(v.Components) > 0 {
+		bom, err := culinary.ExpandComponents(ctx, s.pool, v.ID, culinary.SubPick{AnyStatus: true})
+		if err != nil {
+			var se *culinary.SubRecipeError
+			if !errors.As(err, &se) {
+				return nil, err
+			}
+		}
+		for _, c := range v.Components {
+			var parts []string
+			for _, b := range bom {
+				if len(b.Via) > 0 && b.Via[0] == c.SubRecipeName && !slices.Contains(parts, b.IngredientName) {
+					parts = append(parts, b.IngredientName)
+				}
+			}
+			name := c.SubRecipeName
+			if len(parts) > 0 {
+				name += " (" + strings.Join(parts, ", ") + ")"
+			}
+			l.Ingredients = append(l.Ingredients, name)
+		}
 	}
 	for _, a := range v.Contains {
 		l.Contains = append(l.Contains, vocab.Allergens.Label(a))

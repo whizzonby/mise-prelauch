@@ -184,7 +184,32 @@ func (s *Service) CustomerRecipe(ctx context.Context, customerID, orderID, mealI
 		}
 		r.Ingredients = append(r.Ingredients, line)
 	}
-	return r, ing.Err()
+	if err := ing.Err(); err != nil {
+		return nil, err
+	}
+	ing.Close()
+	// Sub-recipes (a curry paste made by Mise), by name and quantity.
+	sub, err := s.pool.Query(ctx, `
+		SELECT r2.name, c.quantity::text, c.unit
+		FROM recipe_version_components c JOIN recipes r2 ON r2.id = c.sub_recipe_id
+		JOIN recipe_versions v ON v.id = c.version_id JOIN recipes rc ON rc.id = v.recipe_id
+		WHERE rc.meal_id = $1 AND v.number = $2 ORDER BY c.position`, mealID, r.Version)
+	if err != nil {
+		return nil, err
+	}
+	defer sub.Close()
+	for sub.Next() {
+		var n, q, u string
+		if err := sub.Scan(&n, &q, &u); err != nil {
+			return nil, err
+		}
+		if u == "batch" || u == "portion" {
+			r.Ingredients = append(r.Ingredients, n)
+			continue
+		}
+		r.Ingredients = append(r.Ingredients, strings.TrimRight(strings.TrimRight(q, "0"), ".")+" "+u+" "+n)
+	}
+	return r, sub.Err()
 }
 
 func (h *Handler) recipe(w http.ResponseWriter, r *http.Request) {

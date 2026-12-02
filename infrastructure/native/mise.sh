@@ -143,6 +143,13 @@ cmd_start() {
   "$ROOT/bin/misectl" migrate up
 
   say "Installing services"
+  # Sprint 10.1: uploaded recipe documents live in a private directory
+  # outside any web root, readable only by the service user.
+  local docs
+  docs="$(setting RECIPE_DOCUMENT_DIR)"
+  if [ -n "$docs" ]; then
+    sudo mkdir -p "$docs" && sudo chown "$RUN_USER" "$docs" && sudo chmod 700 "$docs"
+  fi
   unit mise-api "Mise API" "$ROOT" "$ROOT/bin/api" "$go_env"
   unit mise-worker "Mise worker (email)" "$ROOT" "$ROOT/bin/worker" "$go_env"
   unit mise-marketing "Mise site" "$ROOT/apps/marketing/.next/standalone/apps/marketing" "$node server.js" \

@@ -30,8 +30,24 @@ mass, without an ingredient-specific conversion (pieces and named units are alwa
 Each costed line lists the factors applied to it, so double application is visible (and tested: `TestTrimYieldAndWasteAllowanceDoNotStack`).
 
 Sub-recipe use is in `batch`, `portion` or a unit that converts to the sub-recipe's batch yield (`yield_quantity` + `yield_unit`).
-"4 oz" of a paste whose yield is "1 cup" does not convert (mass vs volume) and is reported, not guessed. Versions with sub-recipes
-cannot be finally approved yet, because production planning totals ingredient lines only (Deferred: sub-recipe expansion in production).
+"4 oz" of a paste whose yield is "1 cup" does not convert (mass vs volume) and is reported, not guessed.
+
+### Sub-recipes in production
+
+`culinary.ExpandComponents` expands a version's sub-recipes (recursively, up to five levels) into their ingredient lines, each with a
+factor = the share of one sub-recipe batch per parent batch (`batch`, `portion` ÷ stated servings, or a quantity converted within
+its kind of measure ÷ the stated batch yield). It is used by:
+
+* **production plans**: requirements total the parent's lines and its sub-recipes' lines; requirement sources point at the
+  sub-recipe's own BOM lines (traceability). The sub-recipe version is the one **published for the plan's week**; if none is, the
+  plan refuses to calculate (`sub_recipe_not_ready`) rather than under-ordering;
+* **forecasting**: the same, for forecast ingredient needs (a meal whose sub-recipe cannot be expanded is listed, not half-counted);
+* **final approval**: every sub-recipe must have an approved or published version and a share that can be worked out;
+* **publishing**: every sub-recipe must be published for the parent's effective week;
+* **allergens**: a sub-recipe's ingredient allergens and declared allergens (latest versions) count as the parent's, so they must be
+  declared before nutrition sign-off;
+* **labels**: sub-recipes appear as compound ingredients ("Red Curry Paste (lemongrass, peanuts, …)");
+* **the customer recipe** in the app: sub-recipes are listed by name and quantity.
 
 ## 4. Price resolution (one approved policy, `ResolvePrice`)
 

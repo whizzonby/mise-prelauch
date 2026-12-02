@@ -103,6 +103,8 @@ type Version struct {
 	Signoff             Signoff   `json:"signoff"`
 	// What stops this version moving on, in plain words.
 	Problems []string `json:"problems"`
+	// Why a sub-recipe cannot be expanded for production yet, if so.
+	subProblem string
 }
 
 type Line struct {
@@ -482,6 +484,25 @@ func (s *Service) fill(ctx context.Context, q db.Querier, v *Version) error {
 			}
 		}
 	}
+	if len(v.Components) > 0 {
+		// A sub-recipe's allergens are the parent's: they must be declared too.
+		subs, err := subRecipeAllergens(ctx, q, v.ID)
+		if err != nil {
+			return err
+		}
+		for _, a := range subs {
+			if !slices.Contains(v.IngredientAllergens, a) {
+				v.IngredientAllergens = append(v.IngredientAllergens, a)
+			}
+		}
+		if _, err := ExpandComponents(ctx, q, v.ID, SubPick{}); err != nil {
+			var se *SubRecipeError
+			if !errors.As(err, &se) {
+				return err
+			}
+			v.subProblem = "The " + se.Error() + "."
+		}
+	}
 	slices.Sort(v.IngredientAllergens)
 	v.MissingAllergens = []string{}
 	for _, a := range v.IngredientAllergens {
@@ -516,11 +537,10 @@ func problems(v *Version) []string {
 	if !v.YieldStated {
 		out = append(out, "The number of servings was not stated in the submitted document. Confirm it before approval.")
 	}
-	if len(v.Components) > 0 {
-		// Production planning totals ingredient lines only; until it expands
-		// sub-recipes, an approved version must list every ingredient itself
-		// or the kitchen would under-order.
-		out = append(out, "This version uses sub-recipes, which production planning does not expand yet. List their ingredients on the version before final approval.")
+	if v.subProblem != "" {
+		// Production plans expand sub-recipes into ingredient requirements;
+		// one that cannot be expanded would leave the kitchen short.
+		out = append(out, v.subProblem)
 	}
 	return out
 }

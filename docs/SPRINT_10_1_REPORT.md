@@ -39,7 +39,7 @@ measured and reported, not "fixed".
 | Review workspace, detail screen, decisions, history | **Verified** (Chromium) | Firefox/WebKit not run this sprint. |
 | Price-change monitoring and alerts | **Verified** | |
 | 10 Mise Intelligence tools | **Verified** (direct tool calls) | Through Ask Mise AI: needs a provider (**Blocked**). |
-| Production expansion of sub-recipes | **Deferred** | Final approval of versions with sub-recipes is blocked until production expands them. |
+| Production expansion of sub-recipes | **Verified** (follow-up) | Plans, forecasts, labels, customer recipe and allergen totals expand sub-recipes; approval and publishing check every sub-recipe is ready (`TestSubRecipesExpandForProductionAndAllergens`). |
 
 ## 3. Architecture
 
@@ -142,7 +142,8 @@ suitability matrix, AI unavailable), `e2e-policies-and-prices.png`, `e2e-plan-co
 3. **Real prices**: supplier quotations or contracts, verified receipts, or approved market estimates. Workbook prices are unverified.
 4. **Recipe yields and specifications** from the chef: every yield, fish weight and species, can sizes, the oil and tomatoes in
    the Baigan Pie, the curry paste batch yield, Pastelles per serving.
-5. **AI provider and budget** (unchanged from Sprint 9.2), and a **malware scanner** for uploads.
+5. **AI provider and budget**: set `AI_PROVIDER`, `AI_MODEL`, `AI_API_KEY` in `.env.production` (see `docs/launch/AI_SETUP.md`), then
+   switch AI on with a budget in the admin console. Also a **malware scanner** for uploads.
 6. **Document retention** period (default 730 days) and alert thresholds (defaults 10% cost, 3 margin points).
 
 ## 10. Known limitations
@@ -151,7 +152,6 @@ suitability matrix, AI unavailable), `e2e-policies-and-prices.png`, `e2e-plan-co
 * The recipe splitter is heuristic. Unusual layouts can mis-split; the original text is always kept and the chef can edit the draft.
 * Lines that do not match the catalogue, or whose unit has no conversion to the ingredient's unit (for example counted eggplants
   with a gram base), stay on the import until a person resolves them, so a draft's cost can be incomplete.
-* Production planning does not expand sub-recipes; final approval of such versions is blocked until it does.
 * Plans are not linked to specific meals, so "affected plans" in price alerts means every active plan offering the affected
   upcoming menus.
 * Two findings can describe one issue when both the source and the draft trigger it (for example the chickpea can size).

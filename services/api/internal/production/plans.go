@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"sort"
 	"strings"
 	"time"
@@ -354,6 +355,13 @@ func (s *Service) calculate(ctx context.Context, tx pgx.Tx, planID string) error
 	if err := rows.Err(); err != nil {
 		return err
 	}
+	// Sub-recipes: each item's version contributes its sub-recipes' lines,
+	// scaled to one batch, from the versions published for the plan's week.
+	sub, err := s.subRecipeLines(ctx, tx, planID)
+	if err != nil {
+		return err
+	}
+	lines = append(lines, sub...)
 	needs, err := AggregateRequirements(ctx, conv, lines)
 	if err != nil {
 		return err
@@ -365,13 +373,68 @@ func (s *Service) calculate(ctx context.Context, tx pgx.Tx, planID string) error
 			return err
 		}
 		for _, x := range a.Sources {
+			// A sub-recipe used twice by one item reaches the same line twice.
 			if _, err := tx.Exec(ctx, `INSERT INTO ingredient_requirement_sources (requirement_id, plan_item_id, recipe_version_id, bom_line_id, quantity, unit)
-				VALUES ($1, $2, $3, $4, $5::numeric, $6)`, rid, x.Ref, x.VersionID, x.LineID, x.Amount.String(), x.Unit); err != nil {
+				VALUES ($1, $2, $3, $4, $5::numeric, $6)
+				ON CONFLICT (requirement_id, bom_line_id, plan_item_id) DO UPDATE SET quantity = ingredient_requirement_sources.quantity + EXCLUDED.quantity`,
+				rid, x.Ref, x.VersionID, x.LineID, x.Amount.String(), x.Unit); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
+}
+
+// subRecipeLines are the sub-recipe lines of every plan item, scaled to one
+// batch of the item's recipe. A sub-recipe that cannot be expanded stops the
+// calculation with a clear error rather than leaving the kitchen short.
+func (s *Service) subRecipeLines(ctx context.Context, tx pgx.Tx, planID string) ([]RequirementLine, error) {
+	var week time.Time
+	if err := tx.QueryRow(ctx, `SELECT week_start FROM production_plans WHERE id = $1`, planID).Scan(&week); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT i.id, i.recipe_version_id, i.planned_kits, i.servings_per_kit, v.yield_servings, i.meal_name
+		FROM production_plan_items i JOIN recipe_versions v ON v.id = i.recipe_version_id
+		WHERE i.plan_id = $1 AND i.planned_kits > 0
+		  AND EXISTS (SELECT 1 FROM recipe_version_components c WHERE c.version_id = v.id)`, planID)
+	if err != nil {
+		return nil, err
+	}
+	type item struct {
+		ref, version, meal       string
+		kits, servings, yield int32
+	}
+	var items []item
+	for rows.Next() {
+		var it item
+		if err := rows.Scan(&it.ref, &it.version, &it.kits, &it.servings, &it.yield, &it.meal); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		items = append(items, it)
+	}
+	rows.Close()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	var out []RequirementLine
+	for _, it := range items {
+		bom, err := culinary.ExpandComponents(ctx, tx, it.version, culinary.SubPick{Week: week})
+		if err != nil {
+			var se *culinary.SubRecipeError
+			if errors.As(err, &se) {
+				return nil, httpx.NewError(http.StatusConflict, "sub_recipe_not_ready", it.meal+": the "+se.Error()+".")
+			}
+			return nil, err
+		}
+		for _, b := range bom {
+			f := b.Factor
+			out = append(out, RequirementLine{Ref: it.ref, VersionID: b.VersionID, LineID: b.LineID, IngredientID: b.IngredientID,
+				IngredientName: b.IngredientName, Amount: b.Quantity.String(), Unit: b.Unit, Preparation: b.Preparation, YieldPercent: b.YieldPercent,
+				BaseUnit: b.BaseUnit, Active: b.Active, Kits: qty.Int(int64(it.kits)), ServingsPerKit: int(it.servings), YieldServings: int(it.yield), Factor: &f})
+		}
+	}
+	return out, nil
 }
 
 // RequirementLine is one recipe ingredient line for a number of kits.
@@ -384,6 +447,9 @@ type RequirementLine struct {
 	Active                              bool
 	Kits                                qty.Q // may be fractional for a forecast
 	ServingsPerKit, YieldServings       int
+	// Factor scales a sub-recipe's line to one batch of the parent recipe
+	// (nil: the parent's own line).
+	Factor *qty.Q
 }
 
 // RequirementNeed is one ingredient and preparation, totalled in its base unit.
@@ -415,6 +481,9 @@ func AggregateRequirements(ctx context.Context, conv *culinary.Converter, lines 
 	var keys []string
 	for _, r := range lines {
 		scaled := qty.MustParse(r.Amount).Mul(r.Kits).Mul(qty.Int(int64(r.ServingsPerKit))).Div(qty.Int(int64(r.YieldServings)))
+		if r.Factor != nil {
+			scaled = scaled.Mul(*r.Factor)
+		}
 		if r.YieldPercent != nil {
 			scaled = scaled.Div(qty.MustParse(*r.YieldPercent).Div(qty.Int(100)))
 		}

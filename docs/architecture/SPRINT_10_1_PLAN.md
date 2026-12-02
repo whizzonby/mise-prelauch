@@ -66,10 +66,10 @@ app changes.
 ## Progress
 
 - [x] Stage 1 audit + plan
-- [ ] Stage 2 migration + culinary model extensions
-- [ ] Stage 3 pure engines + fixture/workbook tests
-- [ ] Stage 4 service, HTTP, jobs, price monitoring
-- [ ] Stage 5 AI extraction/review + Intelligence tools
-- [ ] Stage 6 OpenAPI/client + integration tests
+- [x] Stage 2 migration + culinary model extensions (checkpoint ccef649)
+- [x] Stage 3 pure engines + fixture/workbook tests (ccef649)
+- [x] Stage 4 service, HTTP, jobs, price monitoring
+- [x] Stage 5 AI review + 10 Intelligence tools (AI extraction deferred: deterministic parser is the extractor)
+- [x] Stage 6 OpenAPI/client + integration tests (RBAC matrix 488 routes, contract test pass)
 - [ ] Stage 7 admin UI, seeder, Playwright, screenshots
 - [ ] Stage 8 docs, regression, report, commit

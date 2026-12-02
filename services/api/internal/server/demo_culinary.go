@@ -78,7 +78,7 @@ var workbookPrices = []workbookPrice{
 	{"Breadcrumbs", "baking", "ml", "cup", "1", 650, "~$25 per 425 g", nil},
 	{"Sugar", "baking", "ml", "tbsp", "1", 12, "~$8/kg", []string{"Granulated sugar", "Brown sugar", "White sugar"}},
 	{"Peanut butter", "condiments", "ml", "tbsp", "1", 100, "Jar estimate", nil},
-	{"Coconut milk", "canned", "can", "can", "1", 1800, "Imported 14 oz can", nil},
+	{"Coconut milk", "packaged", "can", "can", "1", 1800, "Imported 14 oz can", nil},
 	{"Fish sauce", "condiments", "ml", "tbsp", "1", 65, "~$30 per 700 ml", nil},
 	{"Thai basil", "herbs_spices", "ml", "cup", "1", 2000, "Specialty grower", []string{"Thai basil leaves"}},
 	{"Maggi all-purpose seasoning", "condiments", "ml", "tbsp", "1", 80, "~$20 per 200 g", []string{"Maggi All Purpose Seasoning", "All purpose seasoning powder"}},

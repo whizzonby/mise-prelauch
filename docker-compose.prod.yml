@@ -42,6 +42,10 @@ x-api: &api
     # The site's server forwards API calls, so there is one proxy hop to trust.
     TRUSTED_PROXY_HOPS: "1"
     RATE_LIMITS_DISABLED: "false"
+    # Sprint 10.1: uploaded recipe documents, private to api and worker (never served).
+    RECIPE_DOCUMENT_DIR: /data/recipe-documents
+  volumes:
+    - recipe-documents:/data/recipe-documents
   extra_hosts:
     # Lets DATABASE_URL use host.docker.internal when PostgreSQL runs on this server.
     - "host.docker.internal:host-gateway"
@@ -153,5 +157,6 @@ services:
     restart: unless-stopped
 
 volumes:
+  recipe-documents:
   caddy-data:
   caddy-config:

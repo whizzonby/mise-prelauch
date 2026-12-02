@@ -11,10 +11,14 @@ ARG COMMIT=
 RUN CGO_ENABLED=0 go build -trimpath \
     -ldflags="-s -w -X mise.tt/api/internal/platform/buildinfo.Version=${VERSION} -X mise.tt/api/internal/platform/buildinfo.Commit=${COMMIT}" \
     -o /out/ ./cmd/...
+# Sprint 10.1: the private directory for uploaded recipe documents, owned by
+# the runtime user so a fresh named volume mounted there is writable.
+RUN mkdir -p /out/data/recipe-documents && chmod 700 /out/data/recipe-documents
 
 FROM gcr.io/distroless/static-debian12:nonroot
 WORKDIR /app
 COPY --from=build /out/api /out/worker /out/misectl /app/
+COPY --from=build --chown=nonroot:nonroot /out/data /data
 EXPOSE 8080
 USER nonroot:nonroot
 CMD ["/app/api"]

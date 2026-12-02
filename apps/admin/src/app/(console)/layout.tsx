@@ -118,6 +118,13 @@ export default async function ConsoleLayout({ children }: { children: ReactNode 
         ...item(admin, "recipes.read", "/chefs", "Chefs"),
         ...item(admin, "nutrition.read", "/nutrition", "Nutrition reviews"),
         ...item(admin, "recipes.review", "/recipe-approvals", "Recipe approvals"),
+        // Sprint 10.1: culinary intelligence (advisory evaluation, costing, commercial review).
+        ...(can(admin, "recipe_intel.read") || can(admin, "recipe_intel.submit")
+          ? [{ href: "/culinary/intelligence", label: can(admin, "recipe_intel.read") ? "Recipe intelligence" : "My evaluations" }]
+          : []),
+        ...item(admin, "recipe_intel.submit", "/culinary/intelligence/import", "Submit recipes"),
+        ...item(admin, "recipe_commercial.read", "/culinary/intelligence/plans", "Plan costing"),
+        ...item(admin, "recipe_commercial.read", "/culinary/intelligence/settings", "Policies & prices"),
       ],
     },
     {

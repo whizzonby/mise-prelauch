@@ -15,7 +15,9 @@ type Ok<R> = R extends { 200: { content: { "application/json": { data: infer D }
   ? D
   : R extends { 201: { content: { "application/json": { data: infer D } } } }
     ? D
-    : never;
+    : R extends { 202: { content: { "application/json": { data: infer D } } } }
+      ? D
+      : never;
 /** The `data` of an operation's success response. */
 export type OpData<K extends keyof operations> = Ok<operations[K]["responses"]>;
 /** An operation's JSON request body. */
@@ -857,6 +859,33 @@ export function createClient({ baseUrl, fetch: fetchImpl = fetch, headers: extra
     const res = await send(path, opts);
     const payload = (await res.json()) as { data: T };
     return payload.data;
+  }
+
+  /** A multipart POST (file uploads). Same envelope and errors as request. */
+  async function requestForm<T>(path: string, form: FormData, token: string): Promise<T> {
+    const headers: Record<string, string> = { ...(extraHeaders ? await extraHeaders() : {}), Accept: "application/json", Authorization: `Bearer ${token}` };
+    let res: Response;
+    try {
+      res = await fetchImpl(`${base}/api/v1${path}`, { method: "POST", headers, body: form, cache: "no-store" } as RequestInit);
+    } catch (cause) {
+      throw new NetworkError(cause);
+    }
+    let payload: { data?: T; error?: { code?: string; message?: string; fields?: FieldError[] }; meta?: { request_id?: string } } = {};
+    try {
+      payload = await res.json();
+    } catch {
+      // Not JSON: reported below.
+    }
+    if (!res.ok) {
+      throw new ApiError(
+        res.status,
+        payload.error?.code ?? "unknown_error",
+        payload.error?.message ?? (res.status === 413 ? "The upload is too large." : "Something went wrong. Try again in a moment."),
+        payload.error?.fields ?? [],
+        payload.meta?.request_id ?? res.headers.get("X-Request-Id") ?? "",
+      );
+    }
+    return payload.data as T;
   }
 
   return {
@@ -1886,6 +1915,63 @@ export function createClient({ baseUrl, fetch: fetchImpl = fetch, headers: extra
       requestReschedule: (token: string, id: string, input: { preferred_date?: string; reason: string }) =>
         request<CustomerDelivery>(`/me/orders/${encodeURIComponent(id)}/delivery/reschedule-requests`, { method: "POST", body: input, token, cache: "no-store" }),
     },
+
+    /** Sprint 10.1: culinary intelligence (admin only). Types come from the OpenAPI contract. */
+    ci: (() => {
+      const P = "/admin/culinary-intel";
+      const e = encodeURIComponent;
+      const get = <K extends keyof operations>(path: string, token: string, query: Record<string, string | number | undefined> = {}) =>
+        request<OpData<K>>(path, { token, query, cache: "no-store" });
+      const post = <K extends keyof operations>(path: string, token: string, body?: unknown, method = "POST") =>
+        request<OpData<K>>(path, { method, body, token, cache: "no-store" });
+      return {
+        submit: (token: string, form: FormData) => requestForm<OpData<"culinarySubmit">>(`${P}/submissions`, form, token),
+        batches: (token: string) => get<"culinaryBatches">(`${P}/submissions`, token),
+        batch: (token: string, id: string) => get<"culinaryBatch">(`${P}/submissions/${e(id)}`, token),
+        retry: (token: string, id: string, force = false) => post<"culinaryRetryItem">(`${P}/items/${e(id)}/retry`, token, { force }),
+        discard: (token: string, id: string) => post<"culinaryDiscardItem">(`${P}/items/${e(id)}/discard`, token),
+        confirmMatch: (token: string, id: string, line_index: number, ingredient_id: string) =>
+          post<"culinaryConfirmMatch">(`${P}/items/${e(id)}/matches`, token, { line_index, ingredient_id }),
+        /** The raw file response, to stream to the browser. */
+        download: (token: string, id: string) => send(`${P}/documents/${e(id)}/download`, { token, cache: "no-store" }),
+        release: (token: string, id: string, reason: string) => post<"culinaryRelease">(`${P}/documents/${e(id)}/release`, token, { reason }),
+        myQueue: (token: string, query: { tab?: string; q?: string; sort?: string; page?: number } = {}) => get<"culinaryMyQueue">(`${P}/my/queue`, token, query),
+        myEvaluation: (token: string, id: string) => get<"culinaryMyEvaluation">(`${P}/my/evaluations/${e(id)}`, token),
+        evaluate: (token: string, recipeId: string, force = false) => post<"culinaryEvaluate">(`${P}/recipes/${e(recipeId)}/evaluate`, token, { force }),
+        respond: (token: string, id: string, response: string) => post<"culinaryRespond">(`${P}/findings/${e(id)}/respond`, token, { response }),
+        queue: (token: string, query: { tab?: string; q?: string; sort?: string; page?: number } = {}) => get<"culinaryQueue">(`${P}/queue`, token, query),
+        compare: (token: string, ids: string[]) => get<"culinaryCompare">(`${P}/compare`, token, { ids: ids.join(",") }),
+        evaluation: (token: string, id: string) => get<"culinaryEvaluation">(`${P}/evaluations/${e(id)}`, token),
+        latest: (token: string, recipeId: string) => get<"culinaryLatestEvaluation">(`${P}/recipes/${e(recipeId)}/evaluation`, token),
+        resolve: (token: string, id: string, status: "resolved" | "dismissed", resolution: string) =>
+          post<"culinaryResolve">(`${P}/findings/${e(id)}/resolve`, token, { status, resolution }),
+        evaluateWithPolicy: (token: string, recipe_id: string, policy_id: string, force = false) =>
+          post<"culinaryEvaluateWithPolicy">(`${P}/evaluations`, token, { recipe_id, policy_id, force }),
+        bulk: (token: string, recipe_ids: string[], policy_id = "") => post<"culinaryEvaluateBulk">(`${P}/evaluations/bulk`, token, { recipe_ids, policy_id }),
+        decide: (token: string, id: string, input: OpBody<"culinaryDecide">) => post<"culinaryDecide">(`${P}/evaluations/${e(id)}/decision`, token, input),
+        priceImpacts: (token: string, exceeded = false) => get<"culinaryPriceImpacts">(`${P}/price-impacts`, token, exceeded ? { exceeded: "true" } : {}),
+        policies: (token: string) => get<"culinaryPolicies">(`${P}/policies`, token),
+        createPolicy: (token: string, input: OpBody<"culinaryCreatePolicy">) => post<"culinaryCreatePolicy">(`${P}/policies`, token, input),
+        updatePolicy: (token: string, id: string, input: OpBody<"culinaryUpdatePolicy">) => post<"culinaryUpdatePolicy">(`${P}/policies/${e(id)}`, token, input, "PUT"),
+        approvePolicy: (token: string, id: string, approval_ref: string) => post<"culinaryApprovePolicy">(`${P}/policies/${e(id)}/approve`, token, { approval_ref }),
+        archivePolicy: (token: string, id: string) => post<"culinaryArchivePolicy">(`${P}/policies/${e(id)}/archive`, token),
+        categories: (token: string) => get<"culinaryCategories">(`${P}/categories`, token),
+        createCategory: (token: string, input: OpBody<"culinaryCreateCategory">) => post<"culinaryCreateCategory">(`${P}/categories`, token, input),
+        approveCategory: (token: string, id: string) => post<"culinaryApproveCategory">(`${P}/categories/${e(id)}/approve`, token),
+        estimates: (token: string, query: { ingredient_id?: string; status?: string } = {}) => get<"culinaryEstimates">(`${P}/market-prices`, token, query),
+        recordEstimate: (token: string, input: OpBody<"culinaryRecordEstimate">) => post<"culinaryRecordEstimate">(`${P}/market-prices`, token, input),
+        reviewEstimate: (token: string, id: string, status: "verified" | "approved" | "rejected", note = "") =>
+          post<"culinaryReviewEstimate">(`${P}/market-prices/${e(id)}/review`, token, { status, note }),
+        kits: (token: string) => get<"culinaryKits">(`${P}/kits`, token),
+        createKit: (token: string, input: OpBody<"culinaryCreateKit">) => post<"culinaryCreateKit">(`${P}/kits`, token, input),
+        kitCosting: (token: string, id: string, policyId = "") => get<"culinaryKitCosting">(`${P}/kits/${e(id)}/costing`, token, policyId ? { policy_id: policyId } : {}),
+        simulate: (token: string, input: OpBody<"culinarySimulate">) => post<"culinarySimulate">(`${P}/simulate`, token, input),
+        scenarios: (token: string, query: { recipe_id?: string; kit_id?: string; ids?: string } = {}) => get<"culinaryScenarios">(`${P}/scenarios`, token, query),
+        planCosting: (token: string, input: OpBody<"culinaryPlanCosting">) => post<"culinaryPlanCosting">(`${P}/plan-costing`, token, input),
+        settings: (token: string) => get<"culinarySettings">(`${P}/settings`, token),
+        updateSettings: (token: string, input: OpBody<"culinaryUpdateSettings">) => post<"culinaryUpdateSettings">(`${P}/settings`, token, input, "PUT"),
+      };
+    })(),
 
     /** Sprint 9.1: the public help centre (published articles only). */
     help: {

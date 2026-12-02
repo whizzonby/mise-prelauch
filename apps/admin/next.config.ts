@@ -32,6 +32,11 @@ const nextConfig: NextConfig = {
   devIndicators: false,
   reactStrictMode: true,
   transpilePackages: ["@mise/ui", "@mise/api-client"],
+  // Sprint 10.1: recipe documents are uploaded through a server action
+  // (10 MB a file, 50 MB a submission at the API); everything else is small.
+  experimental: {
+    serverActions: { bodySizeLimit: "51mb" },
+  },
   async headers() {
     return [
       {

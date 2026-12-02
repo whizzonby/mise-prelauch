@@ -9210,7 +9210,7 @@ export interface components {
             /** @description The most senior staff role, for display. Authorise with permissions. */
             role: string;
             roles: string[];
-            permissions: ("admin.access" | "analytics.view" | "leads.read" | "leads.update" | "leads.export" | "leads.erase" | "users.read" | "users.manage" | "catalog.read" | "catalog.manage" | "catalog.publish" | "nutrition.verify" | "plans.manage" | "menus.manage" | "menus.publish" | "subscriptions.read" | "orders.read" | "payments.read" | "payments.refund" | "promotions.manage" | "customers.read" | "customers.sensitive" | "customers.export" | "leads.manage" | "cases.read" | "cases.manage" | "campaigns.manage" | "subscriptions.manage" | "reports.read" | "audit.read" | "settings.manage" | "ingredients.read" | "ingredients.manage" | "recipes.read" | "recipes.create" | "recipes.edit" | "recipes.submit" | "recipes.review" | "recipes.approve" | "recipes.publish" | "nutrition.read" | "nutrition.review" | "nutrition.approve" | "chefs.manage" | "production.read" | "production.plan" | "production.approve" | "production.execute" | "production.configure" | "quality.read" | "quality.inspect" | "quality.release_hold" | "packaging.manage" | "waste.record" | "production_reports.read" | "suppliers.read" | "suppliers.manage" | "suppliers.approve" | "supplier_products.read" | "supplier_products.manage" | "procurement.read" | "procurement.plan" | "procurement.approve" | "procurement.configure" | "purchase_orders.read" | "purchase_orders.create" | "purchase_orders.approve" | "purchase_orders.approve_above_limit" | "purchase_orders.issue" | "receiving.read" | "receiving.manage" | "receiving.inspect" | "inventory.read" | "inventory.reserve" | "inventory.issue" | "inventory.adjust" | "inventory.count" | "inventory.configure" | "traceability.read" | "supplier_reports.read" | "fulfillment.read" | "fulfillment.verify" | "fulfillment.release" | "delivery.read" | "delivery.read_assigned" | "delivery.plan" | "delivery.assign" | "delivery.dispatch" | "delivery.update_status" | "delivery.reschedule" | "delivery.confirm" | "delivery.reconcile" | "delivery_partners.read" | "delivery_partners.manage" | "delivery_partners.approve" | "delivery_zones.read" | "delivery_zones.manage" | "delivery_proof.read" | "delivery_proof.create" | "delivery_exceptions.read" | "delivery_exceptions.manage" | "delivery_reports.read" | "delivery_settings.manage" | "analytics_executive.read" | "analytics_revenue.read" | "analytics_customers.read" | "analytics_production.read" | "analytics_procurement.read" | "analytics_inventory.read" | "analytics_delivery.read" | "analytics.export" | "automation.read" | "automation.manage" | "automation.execute" | "automation.approve" | "forecasting.read" | "forecasting.run" | "forecasting.configure" | "launch.read" | "launch.signoff" | "payment_providers.read" | "payment_providers.manage" | "payment_providers.activate" | "support_chat.read" | "support_chat.reply" | "support_chat.assign" | "support_chat.transfer" | "support_chat.resolve" | "support_chat.internal_notes" | "support_chat.manage" | "support_chat.analytics" | "help_centre.edit" | "help_centre.publish" | "finance_expenses.read" | "finance_expenses.manage" | "finance_expenses.approve" | "intelligence.read" | "intelligence.ask" | "intelligence_executive.read" | "intelligence_financial.read" | "intelligence_customer.read" | "intelligence_operational.read" | "intelligence_scenario.run" | "intelligence_recommendation.review" | "intelligence.configure" | "intelligence.export")[];
+            permissions: ("admin.access" | "analytics.view" | "leads.read" | "leads.update" | "leads.export" | "leads.erase" | "users.read" | "users.manage" | "catalog.read" | "catalog.manage" | "catalog.publish" | "nutrition.verify" | "plans.manage" | "menus.manage" | "menus.publish" | "subscriptions.read" | "orders.read" | "payments.read" | "payments.refund" | "promotions.manage" | "customers.read" | "customers.sensitive" | "customers.export" | "leads.manage" | "cases.read" | "cases.manage" | "campaigns.manage" | "subscriptions.manage" | "reports.read" | "audit.read" | "settings.manage" | "ingredients.read" | "ingredients.manage" | "recipes.read" | "recipes.create" | "recipes.edit" | "recipes.submit" | "recipes.review" | "recipes.approve" | "recipes.publish" | "nutrition.read" | "nutrition.review" | "nutrition.approve" | "chefs.manage" | "production.read" | "production.plan" | "production.approve" | "production.execute" | "production.configure" | "quality.read" | "quality.inspect" | "quality.release_hold" | "packaging.manage" | "waste.record" | "production_reports.read" | "suppliers.read" | "suppliers.manage" | "suppliers.approve" | "supplier_products.read" | "supplier_products.manage" | "procurement.read" | "procurement.plan" | "procurement.approve" | "procurement.configure" | "purchase_orders.read" | "purchase_orders.create" | "purchase_orders.approve" | "purchase_orders.approve_above_limit" | "purchase_orders.issue" | "receiving.read" | "receiving.manage" | "receiving.inspect" | "inventory.read" | "inventory.reserve" | "inventory.issue" | "inventory.adjust" | "inventory.count" | "inventory.configure" | "traceability.read" | "supplier_reports.read" | "fulfillment.read" | "fulfillment.verify" | "fulfillment.release" | "delivery.read" | "delivery.read_assigned" | "delivery.plan" | "delivery.assign" | "delivery.dispatch" | "delivery.update_status" | "delivery.reschedule" | "delivery.confirm" | "delivery.reconcile" | "delivery_partners.read" | "delivery_partners.manage" | "delivery_partners.approve" | "delivery_zones.read" | "delivery_zones.manage" | "delivery_proof.read" | "delivery_proof.create" | "delivery_exceptions.read" | "delivery_exceptions.manage" | "delivery_reports.read" | "delivery_settings.manage" | "analytics_executive.read" | "analytics_revenue.read" | "analytics_customers.read" | "analytics_production.read" | "analytics_procurement.read" | "analytics_inventory.read" | "analytics_delivery.read" | "analytics.export" | "automation.read" | "automation.manage" | "automation.execute" | "automation.approve" | "forecasting.read" | "forecasting.run" | "forecasting.configure" | "launch.read" | "launch.signoff" | "payment_providers.read" | "payment_providers.manage" | "payment_providers.activate" | "support_chat.read" | "support_chat.reply" | "support_chat.assign" | "support_chat.transfer" | "support_chat.resolve" | "support_chat.internal_notes" | "support_chat.manage" | "support_chat.analytics" | "help_centre.edit" | "help_centre.publish" | "finance_expenses.read" | "finance_expenses.manage" | "finance_expenses.approve" | "intelligence.read" | "intelligence.ask" | "intelligence_executive.read" | "intelligence_financial.read" | "intelligence_customer.read" | "intelligence_operational.read" | "intelligence_scenario.run" | "intelligence_recommendation.review" | "intelligence.configure" | "intelligence.export" | "recipe_intel.submit" | "recipe_intel.read" | "recipe_costing.read" | "recipe_commercial.read" | "recipe_commercial.manage" | "recipe_commercial.approve" | "market_prices.manage" | "market_prices.approve" | "recipe_documents.release" | "intelligence_culinary.read")[];
             mfa: components["schemas"]["MFAState"];
         };
         Bucket: {
@@ -16327,26 +16327,26 @@ export interface components {
             };
         };
         CulinaryQueueItem: {
-            recipe_id?: string;
-            recipe_code?: string;
-            recipe_name?: string;
-            chef_name?: string;
-            version?: number;
-            version_status?: string;
+            recipe_id: string;
+            recipe_code: string;
+            recipe_name: string;
+            chef_name: string;
+            version: number;
+            version_status: string;
             evaluation_id?: string | null;
             evaluation_status?: string | null;
-            blockers?: number;
-            warnings?: number;
-            potential_allergens?: string[];
+            blockers: number;
+            warnings: number;
+            potential_allergens: string[];
             per_serving_minor?: number | null;
             cost_complete?: boolean | null;
             selling_price_minor?: number | null;
             contribution_bps?: number | null;
             eligible_categories?: string[];
             last_decision?: string | null;
-            from_import?: boolean;
+            from_import: boolean;
             /** Format: date-time */
-            updated_at?: string;
+            updated_at: string;
         };
         CulinaryQueuePage: {
             items: components["schemas"]["CulinaryQueueItem"][];
@@ -16543,22 +16543,22 @@ export interface components {
         CulinarySimulation: {
             id?: string;
             name?: string;
-            subject?: string;
-            policy_name?: string;
-            policy_note?: string;
+            subject: string;
+            policy_name: string;
+            policy_note: string;
             overrides?: {
                 [key: string]: unknown;
             };
-            baseline?: {
+            baseline: {
                 [key: string]: unknown;
             };
-            scenario?: {
+            scenario: {
                 [key: string]: unknown;
             };
-            changes?: {
+            changes: {
                 [key: string]: number | null;
             };
-            note?: string;
+            note: string;
             /** Format: date-time */
             created_at?: string | null;
         };

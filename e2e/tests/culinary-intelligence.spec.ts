@@ -67,11 +67,14 @@ test("a chef pastes a recipe, it becomes a draft with findings, and money stays 
   await expect(chef.getByRole("heading", { level: 1, name: title })).toBeVisible();
   await expect(chef.locator('[data-code="missing_yield"], [data-code="yield_not_confirmed"]').first()).toBeVisible();
   await expect(chef.locator('[data-code="missing_protein_weight"]')).toBeVisible();
-  await expect(chef.getByText("Cost per serving")).toHaveCount(0);
+  // No cost tiles or price sections (the words may appear in finding text).
+  await expect(chef.getByText("Batch cost", { exact: true })).toHaveCount(0);
+  await expect(chef.getByRole("heading", { name: "Ingredient prices and cost" })).toHaveCount(0);
+  await expect(chef.getByRole("heading", { name: "Price and contribution" })).toHaveCount(0);
   await expect(chef.getByText(/Not shown for your role: Costing/)).toBeVisible();
   // The chef answers a finding.
   const finding = chef.locator('[data-code="missing_protein_weight"]');
-  await finding.getByText("Answer").click();
+  await finding.getByText("Answer", { exact: true }).click();
   await finding.getByLabel("Your answer").fill("Four red snapper of about 1.25 lb each.");
   await finding.getByRole("button", { name: "Send answer" }).click();
   await expect(finding.getByText("Response sent to the reviewers.")).toBeVisible();
@@ -111,7 +114,7 @@ test("the simulator, policies and plan costing use the test-scenario workbook po
   await signInToAdmin(page);
   await page.goto(`${BASE}/settings`);
   await expect(page.getByRole("heading", { level: 1, name: "Policies and prices" })).toBeVisible();
-  await expect(page.getByRole("cell", { name: /Cost plan workbook \(test scenario\)/ })).toBeVisible();
+  await expect(page.getByRole("cell", { name: /Cost plan workbook \(test scenario\)/ }).first()).toBeVisible();
   // A test scenario offers no Approve button.
   await expect(page.getByRole("row", { name: /Cost plan workbook/ }).getByRole("button", { name: "Approve" })).toHaveCount(0);
   await shot(page, "policies-and-prices");
@@ -121,7 +124,7 @@ test("the simulator, policies and plan costing use the test-scenario workbook po
   await page.getByRole("link", { name: "Sweet Potato Eggplant Stuffing" }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Sweet Potato Eggplant Stuffing" })).toBeVisible();
   const sim = page.getByRole("form", { name: "Simulator" });
-  await sim.getByLabel("Policy").selectOption({ label: /Cost plan workbook \(test scenario\)/ });
+  await sim.getByLabel("Policy").selectOption({ label: "Cost plan workbook (test scenario) (test)" });
   await sim.getByLabel("Servings per batch").fill("10");
   await sim.getByRole("button", { name: "Recalculate" }).click();
   await expect(page.getByTestId("simulation")).toContainText("Scenario (hypothetical)");

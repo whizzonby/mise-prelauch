@@ -266,6 +266,8 @@ type AI interface {
 	Available(ctx context.Context) (bool, string)
 	// Review writes the commercial review from deterministic results.
 	Review(ctx context.Context, actor string, in ReviewInput) (*ReviewOutput, *AIRun, error)
+	// Observe reads untrusted recipe text into structured observations.
+	Observe(ctx context.Context, actor, sourceText string) (*Observation, *AIRun, error)
 }
 
 // identityAll reads as a system process with every permission (used only to

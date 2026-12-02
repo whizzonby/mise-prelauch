@@ -337,6 +337,8 @@ func (s *Service) draftItem(ctx context.Context, itemID string, force bool, dept
 		}
 		recipeID, versionID = &rid, &vid
 	}
+	// Advisory AI observations on the source text (validated against it).
+	s.observeWithAI(ctx, p.UserID, itemID)
 	// Evaluate the draft (deterministic; AI only if available).
 	if _, err := s.evaluateVersion(ctx, p.UserID, *versionID, EvalOptions{BatchID: batchID}); err != nil {
 		return fmt.Errorf("evaluation: %w", err)

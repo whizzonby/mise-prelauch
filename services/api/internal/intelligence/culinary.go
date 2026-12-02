@@ -724,3 +724,50 @@ func (c *CulinaryAI) Review(ctx context.Context, actor string, in culinaryintel.
 	}
 	return &out, meta, nil
 }
+
+// Observe reads untrusted recipe text once with structured output. The text
+// is marked as data; no tools are offered; the caller keeps only what the
+// text itself supports.
+func (c *CulinaryAI) Observe(ctx context.Context, actor, source string) (*culinaryintel.Observation, *culinaryintel.AIRun, error) {
+	s, err := c.A.Settings(ctx)
+	if err != nil {
+		return nil, nil, err
+	}
+	if len(source) > s.MaxInputTokens*3 {
+		source = source[:s.MaxInputTokens*3]
+	}
+	text := strings.NewReplacer("<", "‹", ">", "›").Replace(scrub(source))
+	start := time.Now()
+	ctx, cancel := context.WithTimeout(ctx, time.Duration(s.MaxSeconds)*time.Second)
+	defer cancel()
+	resp, callErr := c.A.Provider.Complete(ctx, ai.Request{Model: c.A.Model, MaxTokens: s.MaxOutputTokens,
+		Messages: []ai.Message{{Role: ai.RoleSystem, Content: culinaryintel.ObserveSystemPrompt},
+			{Role: ai.RoleUser, Content: "<recipe_text untrusted=\"true\">\n" + text + "\n</recipe_text>"}},
+		Output: &ai.Schema{Name: "recipe_observations", Schema: culinaryintel.ObserveSchema()}})
+	run := &Run{Kind: "recipe_extraction", Provider: c.A.Provider.Name(), Model: c.A.Model, PromptVersion: culinaryintel.ObservePromptVersion,
+		Question: "Recipe observations", Status: "completed", ToolCalls: []ToolCallRecord{}, Evidence: []Evidence{}, Limitations: []string{},
+		DurationMS: int(time.Since(start).Milliseconds())}
+	if actor != "" {
+		run.UserID = &actor
+	}
+	var out culinaryintel.Observation
+	if callErr == nil {
+		run.ModelCalls, run.InputTokens, run.OutputTokens, run.Model = 1, resp.Usage.InputTokens, resp.Usage.OutputTokens, resp.Model
+		run.CostUSDMicros = cost(s, resp.Usage.InputTokens, resp.Usage.OutputTokens)
+		if err := json.Unmarshal([]byte(resp.Content), &out); err != nil {
+			callErr = fmt.Errorf("the reply did not match the observation structure")
+		}
+	}
+	if callErr != nil {
+		run.Status, run.Error = "failed", callErr.Error()
+	}
+	stored, err := c.A.store(ctx, run)
+	meta := &culinaryintel.AIRun{Provider: run.Provider, Model: run.Model, InputTokens: run.InputTokens, OutputTokens: run.OutputTokens}
+	if err == nil {
+		meta.RunID = stored.ID
+	}
+	if callErr != nil {
+		return nil, meta, callErr
+	}
+	return &out, meta, nil
+}

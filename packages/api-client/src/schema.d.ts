@@ -232,6 +232,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/mobile/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Customer sign-in for the Mise app (Sprint 10).
+         * @description Returns a short-lived access token (send as `Authorization: Bearer`) and a refresh token. Keep both in the platform keystore.
+         *     Signing in again with the same `installation_id` ends that installation's earlier session. Same errors as `/auth/login`.
+         */
+        post: operations["mobileLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sign-in providers switched on (google, apple). */
+        get: operations["socialProviders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/social/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Customer sign-in with Google or Apple on the web (BFF).
+         * @description The BFF passes the provider's ID token and the raw nonce it generated. The token's signature, issuer, audience, expiry and nonce
+         *     are checked. A known provider identity signs into its account; otherwise a Mise account with the same provider-verified email
+         *     is linked automatically; otherwise a new, verified customer account is created (needs `accept_terms`). Same response as
+         *     `/auth/login`, plus `created`.
+         */
+        post: operations["socialLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mobile/social/{provider}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Customer sign-in with Google or Apple in the Mise app.
+         * @description Same rules as `/auth/social/{provider}`; returns a token pair plus `created`. The nonce is required for Apple.
+         */
+        post: operations["mobileSocialLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/identities": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The sign-in providers linked to the customer's account. */
+        get: operations["listIdentities"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mobile/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Exchange a refresh token for a new token pair.
+         * @description Each refresh token works once. The previous access token stops working. Presenting a refresh token that was already exchanged
+         *     revokes the device session (`401 refresh_invalid`); the app must sign in again.
+         */
+        post: operations["mobileRefresh"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mobile/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End the device session that owns a refresh token.
+         * @description Works when the access token has expired. Always answers `signed_out`.
+         */
+        post: operations["mobileLogout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/password/forgot": {
         parameters: {
             query?: never;
@@ -1229,6 +1368,138 @@ export interface paths {
         put?: never;
         /** @description Confirms the choice (the whole allowance). With items, saves and confirms in one step. Still changeable until the cutoff. */
         post: operations["finalizeMealSelection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The app's notification centre (Sprint 10), newest first, up to 100.
+         * @description Written from the same events as customer emails. Authoritative; push only points here.
+         */
+        get: operations["listMyNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notifications/read-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readAllMyNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["readMyNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Register this installation's push token (Sprint 10).
+         * @description Tied to the signed-in device session; signing out of it removes the device. Re-registering the same installation or token
+         *     replaces the earlier registration (token rotation). `push_available` is false while the server has no push credentials.
+         */
+        post: operations["registerPushDevice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/devices/{installationId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["removePushDevice"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/account/deletion-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The customer's latest account deletion request, and what a request does. */
+        get: operations["getMyDeletionRequest"];
+        put?: never;
+        /**
+         * Ask Mise to delete the account (Sprint 10).
+         * @description Records the request; it deletes nothing by itself. Erasure follows the approved retention policy (records that must be kept,
+         *     such as invoices, are kept). Needs `acknowledged: true`. `409 deletion_already_requested` while one is open.
+         */
+        post: operations["requestAccountDeletion"];
+        /** Withdraw a request the team has not started. */
+        delete: operations["withdrawAccountDeletion"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/account-deletion-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Customers' account deletion requests, open first. Read-only (Sprint 10).
+         * @description Needs customers.read. Erasure is not automated until the retention policy is approved.
+         */
+        get: operations["listAccountDeletionRequests"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5742,6 +6013,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/orders/{id}/meals/{mealId}/recipe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approved cooking steps for a meal in one of the customer's boxes (Sprint 10).
+         * @description Only for the customer's own order, once confirmed (paid) and not cancelled, and only for a meal in it. The content is the
+         *     customer-facing part of the published recipe version production uses for that delivery week. Kitchen steps, costs and
+         *     suppliers are never included. `403 recipe_not_available_yet` before the order is confirmed; `404 recipe_unavailable` when no
+         *     published customer instructions exist.
+         */
+        get: operations["getOrderMealRecipe"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/orders/{id}/delivery": {
         parameters: {
             query?: never;
@@ -7955,6 +8249,641 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/culinary-intel/submissions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_intel.submit. The caller's submissions (all, with recipe_intel.read), with progress. */
+        get: operations["culinaryBatches"];
+        put?: never;
+        /** @description Needs recipe_intel.submit. Upload recipe documents (Word .docx, Excel .xlsx, text PDF, plain text; content-sniffed, macros refused, 10 MB each, 20 per submission, 50 MB in all) and/or pasted text. Files are kept privately and quarantined; extraction runs in the background and every recipe found becomes a draft for review. */
+        post: operations["culinarySubmit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/submissions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_intel.submit. One submission with its documents and recipes (the caller's own unless recipe_intel.read). */
+        get: operations["culinaryBatch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/items/{id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_intel.submit. Queue a failed item again, or import a duplicate anyway (force). */
+        post: operations["culinaryRetryItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/items/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_intel.submit. Drop an item that should not become a recipe. */
+        post: operations["culinaryDiscardItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/items/{id}/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_intel.submit. Confirm (ingredient_id) or reject (empty) the catalogue match of one extracted line. A confirmed line is added to the open draft when its unit converts. Never creates an ingredient. */
+        post: operations["culinaryConfirmMatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/documents/{id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_intel.submit. The original file, once a scanner cleared it or it was released (audited). Served as an attachment with nosniff. */
+        get: operations["culinaryDownload"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/my/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_intel.submit. The caller's own recipes and their evaluation status (findings only, never money). */
+        get: operations["culinaryMyQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/my/evaluations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_intel.submit. An evaluation of the caller's own recipe. Money, prices, categories and the AI review are removed server-side unless the caller holds the matching permissions. */
+        get: operations["culinaryMyEvaluation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/recipes/{id}/evaluate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_intel.submit. Evaluate the recipe's latest version (own recipes, or any with recipe_intel.read). Idempotent per version content, policy and day unless force. Choosing a policy needs recipe_commercial.manage. */
+        post: operations["culinaryEvaluate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/findings/{id}/respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_intel.submit. The recipe's chef answers a finding (clarification). The recipe itself is never changed here. */
+        post: operations["culinaryRespond"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/queue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_intel.read. The review workspace: every recipe with its latest evaluation. Tabs pending, evaluated, missing_info, high_cost, allergens, recommended, approved, returned, all. Money columns need recipe_costing.read / recipe_commercial.read. */
+        get: operations["culinaryQueue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_intel.read. Two to six evaluations side by side (ids comma-separated). */
+        get: operations["culinaryCompare"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/evaluations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_intel.read. One evaluation: original submission, extracted recipe, findings, costing, commercial result, categories, AI review and decisions (sections filtered by permission). */
+        get: operations["culinaryEvaluation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/recipes/{id}/evaluation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_intel.read. The newest evaluation of the recipe's latest version. */
+        get: operations["culinaryLatestEvaluation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/findings/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipes.review. Close a finding as resolved or dismissed, with a note. */
+        post: operations["culinaryResolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/documents/{id}/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_documents.release. Release a quarantined document for download when no scanner is configured (rejected files never). Audited. */
+        post: operations["culinaryRelease"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_commercial.manage. Evaluate a recipe with a chosen (draft or test-scenario) pricing policy. */
+        post: operations["culinaryEvaluateWithPolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/evaluations/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_commercial.manage. Queue evaluations of up to 200 recipes (background jobs; one failure never fails the rest). */
+        post: operations["culinaryEvaluateBulk"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/evaluations/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_commercial.approve. Record a commercial decision (approve categories among the approved, eligible or conditional ones; return to the chef; reject; hold). Never by the version's author; never changes a recipe, a published price or a menu. */
+        post: operations["culinaryDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/price-impacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_costing.read. Recent price-change reassessments (old and new cost per serving and contribution). */
+        get: operations["culinaryPriceImpacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_commercial.read. Pricing policies (approved first). */
+        get: operations["culinaryPolicies"];
+        put?: never;
+        /** @description Needs recipe_commercial.manage. Draft a pricing policy. Unset figures are reported as missing costs, never zero. */
+        post: operations["culinaryCreatePolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/policies/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Needs recipe_commercial.manage. Edit a draft policy (approved ones are fixed). */
+        put: operations["culinaryUpdatePolicy"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/policies/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_commercial.approve. Make a draft the production policy (the previous one is archived). Not by its author; never a test scenario; needs an approval reference. */
+        post: operations["culinaryApprovePolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/policies/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_commercial.manage. Withdraw a policy. */
+        post: operations["culinaryArchivePolicy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_commercial.read. Subscription category criteria (all=true includes archived). */
+        get: operations["culinaryCategories"];
+        put?: never;
+        /** @description Needs recipe_commercial.manage. Draft category criteria. */
+        post: operations["culinaryCreateCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Needs recipe_commercial.manage. Edit draft criteria. */
+        put: operations["culinaryUpdateCategory"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/categories/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_commercial.approve. Approve draft criteria (not by their author; never a test scenario). */
+        post: operations["culinaryApproveCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/market-prices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_costing.read. Market price estimates (kept apart from supplier and purchase prices). */
+        get: operations["culinaryEstimates"];
+        put?: never;
+        /** @description Needs market_prices.manage. Record an indicative market price with its source and date (unverified until reviewed). */
+        post: operations["culinaryRecordEstimate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/market-prices/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs market_prices.approve. Verify, approve or reject an estimate (approval not by its recorder; approval signals a price change). */
+        post: operations["culinaryReviewEstimate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/supplier-prices/{id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs market_prices.approve. Record that a supplier price was checked (not by its recorder). */
+        post: operations["culinaryVerifySupplierPrice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/kits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_commercial.read. Meal kits. */
+        get: operations["culinaryKits"];
+        put?: never;
+        /** @description Needs recipe_commercial.manage. Create a meal kit (components, packaging, recipe card, delivery allocation). */
+        post: operations["culinaryCreateKit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/kits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** @description Needs recipe_commercial.manage. Replace a meal kit. */
+        put: operations["culinaryUpdateKit"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/kits/{id}/costing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_commercial.read. A kit's cost per portion (shared sub-recipes counted once) and contribution; save=true stores a snapshot. */
+        get: operations["culinaryKitCosting"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/simulate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_commercial.read. Recalculate a recipe or kit with hypothetical assumptions through the same engine; baseline beside scenario. Saving (name) needs recipe_commercial.manage. */
+        post: operations["culinarySimulate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/scenarios": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_commercial.read. Saved scenarios (filter by recipe_id, kit_id or ids for comparison). */
+        get: operations["culinaryScenarios"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/plan-costing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** @description Needs recipe_commercial.read. Weekly plan economics for one to five menu mixes (low, mix and high scenarios), with four- and five-billing-week months. */
+        post: operations["culinaryPlanCosting"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/culinary-intel/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Needs recipe_commercial.read. Alert thresholds, price age limits, document retention and the AI review switch. */
+        get: operations["culinarySettings"];
+        /** @description Needs recipe_commercial.approve. Replace the settings. */
+        put: operations["culinaryUpdateSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -8163,12 +9092,108 @@ export interface components {
             /** @enum {string} */
             client: "web" | "mobile";
             user_agent: string;
+            /** @description Set for app sign-ins; empty for web. */
+            device_name: string;
             /** Format: date-time */
             created_at: string;
             /** Format: date-time */
             last_seen_at: string;
             /** Format: date-time */
             expires_at: string;
+        };
+        CustomerRecipe: {
+            /** Format: uuid */
+            order_id: string;
+            /** Format: uuid */
+            meal_id: string;
+            meal_name: string;
+            meal_slug: string;
+            /** Format: date */
+            week: string;
+            version: number;
+            servings: number;
+            serving_size: string;
+            cook_minutes: number | null;
+            /** @description What is in the box for this meal: quantity, unit, name, preparation. */
+            ingredients: string[];
+            /** @description Approved customer instructions, one step each, words unchanged. */
+            steps: string[];
+            storage: string;
+            allergens: string[];
+            may_contain: string[];
+            cross_contact_note: string;
+            /** Format: date-time */
+            published_at: string | null;
+            /** Format: date */
+            effective_from: string;
+        };
+        AppNotification: {
+            /** Format: uuid */
+            id: string;
+            /** @description payment.succeeded, payment.failed, payment.due, subscription.renewal, subscription.changed, selection.reminder, selection.deadline, selection.confirmed, delivery.update, delivery.delivered, chat.reply */
+            type: string;
+            title: string;
+            body: string;
+            /** @description In-app path; the app validates it before navigating. */
+            link: string | null;
+            /** Format: date-time */
+            read_at: string | null;
+            /** Format: date-time */
+            created_at: string;
+        };
+        DeletionRequest: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            status: "requested" | "withdrawn" | "in_progress" | "completed" | "declined";
+            reason: string;
+            /** Format: date-time */
+            requested_at: string;
+            /** Format: date-time */
+            withdrawn_at: string | null;
+            /** Format: date-time */
+            handled_at: string | null;
+            /** @description Admin listing only. */
+            email?: string;
+            /** @description Admin listing only. */
+            name?: string;
+            /** @description Admin listing only. */
+            source?: string;
+        };
+        DeletionRequestEnvelope: {
+            request: components["schemas"]["DeletionRequest"] | null;
+            notice: string;
+        };
+        SocialSignIn: {
+            /** @description The provider's OpenID Connect ID token. */
+            id_token: string;
+            /** @description The raw nonce sent to the provider (Apple tokens carry its SHA-256 hex). */
+            nonce?: string;
+            /** @description Used only for a new account (Apple gives the name to the app once). */
+            first_name?: string;
+            last_name?: string;
+            /** @description Required true when a new account is created. */
+            accept_terms?: boolean;
+        };
+        MobileTokenGrant: {
+            /** @enum {string} */
+            token_type: "Bearer";
+            /** @description Valid for about 15 minutes. */
+            access_token: string;
+            /** Format: date-time */
+            access_expires_at: string;
+            /** @description Seconds until the access token expires. */
+            expires_in: number;
+            /** @description Single use; valid for up to 30 days. */
+            refresh_token: string;
+            /** Format: date-time */
+            refresh_expires_at: string;
+            /**
+             * Format: uuid
+             * @description The device session, as listed by GET /me/sessions.
+             */
+            session_id: string;
+            user?: components["schemas"]["Customer"];
         };
         /**
          * @description verified: a code was presented in this session. challenge: present a code.
@@ -8944,6 +9969,11 @@ export interface components {
             promotion_code?: string;
             /** @description Payment method chosen from /payment-options (empty means the first available). */
             provider?: string;
+            /**
+             * @description Where the provider returns the customer (Sprint 10). The return URL itself is set by the server. `app` answers 503 app_checkout_unavailable when no app return is configured.
+             * @enum {string}
+             */
+            client?: "web" | "app";
         };
         Checkout: {
             /** Format: uuid */
@@ -8984,6 +10014,11 @@ export interface components {
             billing_cycle_id: string;
             /** @description Payment method chosen from /payment-options (empty means the first available). */
             provider?: string;
+            /**
+             * @description Where the provider returns the customer (Sprint 10). The return URL itself is set by the server. `app` answers 503 app_checkout_unavailable when no app return is configured.
+             * @enum {string}
+             */
+            client?: "web" | "app";
         };
         PlanRef: {
             /** Format: uuid */
@@ -10071,8 +11106,11 @@ export interface components {
         Unit: {
             code: string;
             name: string;
-            /** @enum {string} */
-            dimension: "mass" | "volume" | "count" | "portion";
+            /**
+             * @description named: a unit that measures only itself (clove, can, bunch, batch); it converts only through an ingredient-specific rule.
+             * @enum {string}
+             */
+            dimension: "mass" | "volume" | "count" | "portion" | "named";
             /** @description An exact decimal, as a string. */
             to_base: string;
         };
@@ -10319,6 +11357,22 @@ export interface components {
             /** Format: uuid */
             recipe_id: string;
             yield_servings: number;
+            /** @description False when an imported recipe's document stated no servings: yield_servings is then a placeholder (Sprint 10.1). */
+            yield_stated?: boolean;
+            /** @description What one batch makes as a quantity (a sub-recipe's yield). */
+            yield_quantity?: string | null;
+            yield_unit?: string | null;
+            /** @description Sub-recipes the version uses (Sprint 10.1). */
+            components?: {
+                id?: string;
+                position?: number;
+                sub_recipe_id?: string;
+                sub_recipe_name?: string;
+                sub_recipe_code?: string;
+                quantity?: string;
+                unit?: string;
+                note?: string;
+            }[];
             serving_size: string;
             /** @description An exact decimal, as a string; null when not provided. */
             serving_size_g: string | null;
@@ -10389,6 +11443,18 @@ export interface components {
         /** @description Edits the open draft. Fields left out keep their value; a list replaces the whole list. Any edit invalidates the version's earlier reviews. */
         DraftInput: {
             yield_servings?: number;
+            /** @description Batch yield as a quantity; empty clears it (Sprint 10.1). */
+            yield_quantity?: string;
+            yield_unit?: string;
+            /** @description Replaces the sub-recipe list (Sprint 10.1). No cycles; a version with sub-recipes cannot be finally approved until production expands them. */
+            components?: {
+                /** Format: uuid */
+                sub_recipe_id: string;
+                quantity: string;
+                /** @description The sub-recipe's yield unit (convertible), batch or portion. */
+                unit: string;
+                note?: string;
+            }[];
             serving_size?: string;
             /** @description An exact decimal, as a string; null when not provided. */
             serving_size_g?: string | null;
@@ -11189,12 +12255,16 @@ export interface components {
             /** Format: date */
             valid_until: string | null;
             /** @enum {string} */
-            origin: "price_list" | "quotation" | "verbal" | "other";
+            origin: "price_list" | "quotation" | "verbal" | "contract" | "other";
             quotation_id: string | null;
             note: string;
             recorded_by_name: string;
             /** Format: date-time */
             created_at: string;
+            contract_reference?: string;
+            /** @description The amount is already net of purchasing discounts (no policy discount applies). */
+            discount_included?: boolean;
+            verified?: boolean;
         };
         SupplierProduct: {
             /** Format: uuid */
@@ -12248,8 +13318,11 @@ export interface components {
             /** Format: date */
             valid_until?: string;
             /** @enum {string} */
-            origin?: "price_list" | "quotation" | "verbal" | "other";
+            origin?: "price_list" | "quotation" | "verbal" | "contract" | "other";
             note?: string;
+            /** @description Required for origin contract. */
+            contract_reference?: string;
+            discount_included?: boolean;
         };
         FulfillmentItem: {
             /** Format: uuid */
@@ -14992,6 +16065,571 @@ export interface components {
             /** Format: date-time */
             updated_at: string;
         };
+        CulinaryEvalOptions: {
+            /** @description A draft or test-scenario policy; empty = the approved one. */
+            policy_id?: string;
+            force?: boolean;
+        };
+        CulinaryDocument: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            batch_id?: string | null;
+            original_name: string;
+            media_type: string;
+            size_bytes: number;
+            sha256: string;
+            /** @enum {string} */
+            status: "quarantined" | "clean" | "released" | "rejected";
+            scan_result: string;
+            /** Format: date-time */
+            released_at?: string | null;
+            release_reason?: string;
+            text_chars?: number | null;
+            extraction_note?: string;
+            /** Format: date */
+            retain_until: string;
+            purged?: boolean;
+            uploaded_by?: string | null;
+            uploader_name?: string;
+            /** Format: date-time */
+            created_at: string;
+            duplicate_of?: string | null;
+            can_download: boolean;
+        };
+        CulinaryItem: {
+            /** Format: uuid */
+            id: string;
+            document_id?: string | null;
+            position: number;
+            title: string;
+            /** @enum {string} */
+            status: "pending" | "extracted" | "drafted" | "duplicate" | "failed" | "discarded";
+            /** @enum {string} */
+            method: "deterministic" | "ai" | "manual";
+            recipe_id?: string | null;
+            version_id?: string | null;
+            duplicate_of_item?: string | null;
+            duplicate_of_recipe?: string | null;
+            error?: string;
+            attempts?: number;
+            evaluation_id?: string | null;
+            evaluation_status?: string | null;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        CulinaryBatch: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            title: string;
+            chef_id?: string | null;
+            chef_name?: string | null;
+            /** @enum {string} */
+            status: "queued" | "processing" | "completed" | "completed_with_errors" | "failed";
+            created_by?: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            completed_at?: string | null;
+            progress: {
+                [key: string]: number;
+            };
+            documents?: components["schemas"]["CulinaryDocument"][];
+            items?: components["schemas"]["CulinaryItem"][];
+        };
+        CulinaryLineMatch: {
+            line_index: number;
+            raw_name: string;
+            ingredient_id?: string | null;
+            ingredient_name?: string | null;
+            /** @enum {string} */
+            method: "exact" | "alias" | "regional" | "similar" | "ai" | "manual" | "none";
+            confidence: number;
+            /** @enum {string} */
+            status: "matched" | "needs_confirmation" | "confirmed" | "rejected" | "unmatched";
+            candidates: {
+                ingredient_id?: string;
+                name?: string;
+                confidence?: number;
+                why?: string;
+            }[];
+        };
+        CulinarySource: {
+            item_id: string;
+            batch_id: string;
+            batch_code: string;
+            document?: components["schemas"]["CulinaryDocument"] | null;
+            method: string;
+            source_text: string;
+            /** @description The recipe as extracted (never edited), with source references. */
+            extraction: {
+                [key: string]: unknown;
+            };
+            matches: components["schemas"]["CulinaryLineMatch"][];
+        };
+        CulinaryFinding: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** @enum {string} */
+            severity: "blocker" | "warning" | "info";
+            /** @enum {string} */
+            source: "deterministic" | "ai";
+            category: string;
+            message: string;
+            detail?: {
+                [key: string]: unknown;
+            };
+            /** @enum {string} */
+            status: "open" | "responded" | "resolved" | "dismissed" | "superseded";
+            chef_response?: string;
+            /** Format: date-time */
+            responded_at?: string | null;
+            resolution?: string;
+            /** Format: date-time */
+            resolved_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        CulinaryDecision: {
+            id?: string;
+            /** @enum {string} */
+            decision?: "approve_categories" | "return_to_chef" | "reject" | "hold";
+            categories?: string[];
+            proposed_price_minor?: number | null;
+            notes?: string;
+            decided_by_name?: string;
+            /** Format: date-time */
+            created_at?: string;
+        };
+        CulinaryDecisionInput: {
+            /** @enum {string} */
+            decision: "approve_categories" | "return_to_chef" | "reject" | "hold";
+            categories?: string[];
+            proposed_price_minor?: number;
+            notes: string;
+        };
+        /** @description Deterministic batch costing (costing.Result). Money in TT$ cents; a null figure is missing, never zero. */
+        CulinaryCosting: {
+            lines?: {
+                [key: string]: unknown;
+            }[];
+            sub_recipes?: {
+                [key: string]: unknown;
+            }[];
+            batch_minor?: number;
+            per_serving_minor?: number | null;
+            complete?: boolean;
+            gaps?: string[];
+            drivers?: {
+                name?: string;
+                cost_minor?: number;
+                share_bps?: number;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        /** @description Selling price and contribution under a policy. Contribution uses net sales (excluding VAT) as its denominator and is not profit. */
+        CulinaryCommercial: {
+            selling_price_minor?: number | null;
+            net_sales_minor?: number | null;
+            contribution_minor?: number | null;
+            contribution_bps?: number | null;
+            coverage_complete?: boolean;
+            contribution_is_upper_bound?: boolean;
+            missing?: string[];
+            recommendations?: {
+                [key: string]: unknown;
+            }[];
+            components?: {
+                [key: string]: unknown;
+            }[];
+        } & {
+            [key: string]: unknown;
+        };
+        CulinaryCategoryFit: {
+            key?: string;
+            label?: string;
+            /** @enum {string} */
+            status?: "eligible" | "conditional" | "ineligible" | "insufficient_data";
+            criteria_status?: string;
+            summary?: string;
+            reasons?: {
+                criterion?: string;
+                outcome?: string;
+                detail?: string;
+            }[];
+        };
+        CulinaryAssessment: {
+            /** Format: date */
+            as_of: string;
+            hypothetical: boolean;
+            recipe_name?: string;
+            analysis: {
+                [key: string]: unknown;
+            };
+            findings: {
+                blocker?: number;
+                warning?: number;
+                info?: number;
+            };
+            costing?: components["schemas"]["CulinaryCosting"] | null;
+            price_reliability?: {
+                [key: string]: unknown;
+            } | null;
+            commercial?: components["schemas"]["CulinaryCommercial"] | null;
+            categories?: components["schemas"]["CulinaryCategoryFit"][];
+            suggestions?: {
+                [key: string]: unknown;
+            }[];
+            policy_note?: string;
+            missing_information: string[];
+            withheld?: string[];
+        };
+        CulinaryEvaluation: {
+            /** Format: uuid */
+            id: string;
+            recipe_id: string;
+            recipe_code: string;
+            recipe_name: string;
+            chef_name?: string;
+            version_id: string;
+            version: number;
+            version_status: string;
+            batch_id?: string | null;
+            policy_id?: string | null;
+            snapshot_id?: string | null;
+            /** @enum {string} */
+            status: "queued" | "running" | "completed" | "failed";
+            assessment?: components["schemas"]["CulinaryAssessment"] | null;
+            /** @enum {string} */
+            ai_status: "not_requested" | "unavailable" | "completed" | "rejected" | "failed";
+            ai_review?: {
+                [key: string]: unknown;
+            } | null;
+            ai_note?: string;
+            error?: string;
+            /** Format: date-time */
+            created_at?: string;
+            /** Format: date-time */
+            completed_at?: string | null;
+            findings: components["schemas"]["CulinaryFinding"][];
+            decisions: components["schemas"]["CulinaryDecision"][];
+            source?: components["schemas"]["CulinarySource"] | null;
+            recipe_version?: {
+                [key: string]: unknown;
+            } | null;
+            access: {
+                All?: boolean;
+                Costing?: boolean;
+                Commercial?: boolean;
+            };
+        };
+        CulinaryQueueItem: {
+            recipe_id?: string;
+            recipe_code?: string;
+            recipe_name?: string;
+            chef_name?: string;
+            version?: number;
+            version_status?: string;
+            evaluation_id?: string | null;
+            evaluation_status?: string | null;
+            blockers?: number;
+            warnings?: number;
+            potential_allergens?: string[];
+            per_serving_minor?: number | null;
+            cost_complete?: boolean | null;
+            selling_price_minor?: number | null;
+            contribution_bps?: number | null;
+            eligible_categories?: string[];
+            last_decision?: string | null;
+            from_import?: boolean;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        CulinaryQueuePage: {
+            items: components["schemas"]["CulinaryQueueItem"][];
+            total: number;
+            page: number;
+            counts: {
+                [key: string]: number;
+            };
+            access?: {
+                [key: string]: unknown;
+            };
+        };
+        CulinaryPolicyInput: {
+            name: string;
+            description?: string;
+            is_test_scenario?: boolean;
+            /** @enum {string} */
+            vat_treatment?: "excluded" | "included" | "undecided";
+            vat_bps?: number | null;
+            target_food_cost_bps?: number | null;
+            target_food_packaging_bps?: number | null;
+            min_contribution_bps?: number | null;
+            min_contribution_minor?: number | null;
+            target_price_minor?: number | null;
+            max_ingredient_cost_minor?: number | null;
+            packaging_minor?: number | null;
+            labour_minor?: number | null;
+            consumables_minor?: number | null;
+            other_direct_minor?: number | null;
+            delivery_allocation_minor?: number | null;
+            payment_fee_bps?: number | null;
+            payment_fee_fixed_minor?: number | null;
+            waste_allowance_bps?: number | null;
+            retail_discount_bps?: number | null;
+            price_rounding_minor?: number | null;
+        };
+        CulinaryPolicy: components["schemas"]["CulinaryPolicyInput"] & {
+            /** Format: uuid */
+            id?: string;
+            /** @enum {string} */
+            status?: "draft" | "approved" | "archived";
+            approval_ref?: string;
+            created_by?: string | null;
+            approved_by?: string | null;
+            /** Format: date-time */
+            approved_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        CulinaryCriteriaInput: {
+            key: string;
+            label: string;
+            plan_id?: string;
+            is_test_scenario?: boolean;
+            notes?: string;
+            criteria?: {
+                max_food_cost_per_portion_minor?: number;
+                max_selling_price_minor?: number;
+                min_contribution_bps?: number;
+                portion_factor_bps?: number;
+                required_diet?: string[];
+                excluded_allergens?: string[];
+                requires_verified_nutrition?: boolean;
+                min_protein_g?: number;
+                max_kitchen_prep_minutes?: number;
+                max_ingredient_lines?: number;
+                min_batch_servings?: number;
+                requires_priced_ingredients?: boolean;
+                requires_available_supply?: boolean;
+                packaging_requirement?: string;
+                delivery_requirement?: string;
+            };
+        };
+        CulinaryCriteria: components["schemas"]["CulinaryCriteriaInput"] & {
+            /** Format: uuid */
+            id?: string;
+            plan_name?: string | null;
+            /** @enum {string} */
+            status?: "draft" | "approved" | "archived";
+            created_by?: string | null;
+            /** Format: date-time */
+            approved_at?: string | null;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        CulinaryEstimateInput: {
+            /** Format: uuid */
+            ingredient_id: string;
+            amount_minor: number;
+            per_quantity: string;
+            unit: string;
+            source: string;
+            source_reference?: string;
+            /** Format: date */
+            observed_on: string;
+            /** Format: date */
+            expires_on?: string;
+            retail?: boolean;
+            note?: string;
+        };
+        CulinaryEstimate: {
+            id?: string;
+            ingredient_id?: string;
+            ingredient_name?: string;
+            amount_minor?: number;
+            currency?: string;
+            per_quantity?: string;
+            unit?: string;
+            source?: string;
+            source_reference?: string;
+            /** Format: date */
+            observed_on?: string;
+            expires_on?: string | null;
+            retail?: boolean;
+            /** @enum {string} */
+            status?: "unverified" | "verified" | "approved" | "rejected";
+            /** @enum {string} */
+            origin?: "staff" | "ai_suggestion" | "demo_fixture";
+            note?: string;
+            recorded_by?: string | null;
+            /** Format: date-time */
+            reviewed_at?: string | null;
+            /** Format: date-time */
+            created_at?: string;
+        };
+        CulinaryKitInput: {
+            name: string;
+            meal_id?: string;
+            /** @enum {string} */
+            kind?: "raw" | "prepared" | "mixed";
+            portions?: number;
+            packaging_minor?: number | null;
+            recipe_card_minor?: number | null;
+            delivery_allocation_minor?: number | null;
+            is_test_scenario?: boolean;
+            components: {
+                /** @enum {string} */
+                role: "main" | "side" | "sauce" | "seasoning" | "other";
+                /** Format: uuid */
+                recipe_id: string;
+                recipe_name?: string;
+                version?: number | null;
+                servings?: string;
+                /** @enum {string} */
+                preparation?: "raw" | "prepared";
+                additional_portion?: boolean;
+            }[];
+        };
+        CulinaryKit: components["schemas"]["CulinaryKitInput"] & {
+            /** Format: uuid */
+            id?: string;
+            status?: string;
+            /** Format: date-time */
+            updated_at?: string;
+        };
+        CulinaryKitCosting: {
+            kit?: components["schemas"]["CulinaryKit"];
+            lines?: {
+                [key: string]: unknown;
+            }[];
+            food_per_portion_minor?: number | null;
+            complete?: boolean;
+            gaps?: string[];
+            commercial?: components["schemas"]["CulinaryCommercial"] | null;
+            policy_note?: string;
+            hypothetical?: boolean;
+            snapshot_id?: string;
+        };
+        CulinarySimulationInput: {
+            recipe_id?: string;
+            kit_id?: string;
+            policy_id?: string;
+            name?: string;
+            overrides?: {
+                ingredient_prices?: {
+                    [key: string]: {
+                        amount_minor?: number;
+                        per_quantity?: string;
+                        unit?: string;
+                    };
+                };
+                supplier_discount_bps?: number;
+                yield_servings?: number;
+                serving_size_factor_bps?: number;
+                waste_allowance_bps?: number;
+                side_dish_cost_minor?: number;
+                packaging_minor?: number;
+                delivery_allocation_minor?: number;
+                labour_minor?: number;
+                selling_price_minor?: number;
+                target_contribution_bps?: number;
+            };
+        };
+        CulinarySimulation: {
+            id?: string;
+            name?: string;
+            subject?: string;
+            policy_name?: string;
+            policy_note?: string;
+            overrides?: {
+                [key: string]: unknown;
+            };
+            baseline?: {
+                [key: string]: unknown;
+            };
+            scenario?: {
+                [key: string]: unknown;
+            };
+            changes?: {
+                [key: string]: number | null;
+            };
+            note?: string;
+            /** Format: date-time */
+            created_at?: string | null;
+        };
+        CulinaryScenario: {
+            id?: string;
+            name?: string;
+            subject?: string;
+            /** Format: date-time */
+            created_at?: string;
+            result?: {
+                [key: string]: unknown;
+            };
+        };
+        CulinaryPlanCostingInput: {
+            plan_id?: string;
+            policy_id?: string;
+            meals?: number;
+            price_per_meal_minor?: number;
+            volume_discount_bps?: number;
+            delivery_fee_minor?: number;
+            drops?: number;
+            delivery_cost_per_drop_minor?: number;
+            box_cost_per_drop_minor?: number;
+            packaging_per_meal_minor?: number;
+            food_cost_factor_bps?: number;
+            mixes: {
+                [key: string]: {
+                    recipe_id?: string;
+                    kit_id?: string;
+                    weight?: number;
+                }[];
+            };
+        };
+        CulinaryPlanCosting: {
+            plan_name?: string;
+            billing_note?: string;
+            price_source?: string;
+            mixes?: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            excluded?: string[];
+            policy_note?: string;
+            assumptions?: string[];
+        };
+        CulinarySettings: {
+            cost_increase_alert_bps: number;
+            margin_drop_alert_bps: number;
+            receipt_max_age_days: number;
+            estimate_max_age_days: number;
+            document_retention_days: number;
+            ai_review_enabled: boolean;
+            /** Format: date-time */
+            updated_at?: string | null;
+        };
+        CulinaryPriceImpact: {
+            id?: string;
+            ingredient_name?: string;
+            trigger_kind?: string;
+            recipe_name?: string | null;
+            kit_name?: string | null;
+            old_per_serving_minor?: number | null;
+            new_per_serving_minor?: number | null;
+            old_contribution_bps?: number | null;
+            new_contribution_bps?: number | null;
+            threshold_exceeded?: boolean;
+            alerted?: boolean;
+            /** Format: date-time */
+            created_at?: string;
+        };
     };
     responses: {
         /** @description An error envelope. See API_STANDARDS.md for codes. */
@@ -15418,6 +17056,268 @@ export interface operations {
         responses: {
             200: components["responses"]["Done"];
             401: components["responses"]["Error"];
+        };
+    };
+    mobileLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: email */
+                    email: string;
+                    password: string;
+                    /** @description Shown in the customer's list of signed-in devices. */
+                    device_name?: string;
+                    /** @description Random id generated once per install. Not a hardware id. */
+                    installation_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description A token pair. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MobileTokenGrant"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            /** @description `email_not_verified`: a new verification link has been sent. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+        };
+    };
+    socialProviders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Provider list. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            providers?: ("google" | "apple")[];
+                        };
+                        meta?: components["schemas"]["Meta"];
+                    };
+                };
+            };
+        };
+    };
+    socialLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "google" | "apple";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialSignIn"];
+            };
+        };
+        responses: {
+            /** @description A session. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            token?: string;
+                            expires_in?: number;
+                            user?: components["schemas"]["Customer"];
+                            created?: boolean;
+                        };
+                        meta?: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            /** @description `provider_token_invalid` */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `provider_email_unverified`, `account_unavailable` or `registration_closed` */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            /** @description `provider_unavailable` */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+            422: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+            /** @description `provider_unreachable` */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorEnvelope"];
+                };
+            };
+        };
+    };
+    mobileSocialLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                provider: "google" | "apple";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SocialSignIn"] & {
+                    device_name?: string;
+                    installation_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description A token pair. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: components["schemas"]["MobileTokenGrant"] & {
+                            created?: boolean;
+                        };
+                        meta?: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            429: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    listIdentities: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Linked providers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data?: {
+                            identities?: {
+                                /** @enum {string} */
+                                provider?: "google" | "apple";
+                                email?: string;
+                            }[];
+                        };
+                        meta?: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    mobileRefresh: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    refresh_token: string;
+                };
+            };
+        };
+        responses: {
+            /** @description A new token pair (no `user`). */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["MobileTokenGrant"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    mobileLogout: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    refresh_token: string;
+                };
+            };
+        };
+        responses: {
+            200: components["responses"]["Done"];
         };
     };
     forgotPassword: {
@@ -17411,6 +19311,265 @@ export interface operations {
             404: components["responses"]["Error"];
             409: components["responses"]["Error"];
             422: components["responses"]["Error"];
+        };
+    };
+    listMyNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notifications. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["AppNotification"][];
+                            unread: number;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    readAllMyNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            updated: number;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    readMyNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            read: boolean;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    registerPushDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    installation_id: string;
+                    /** @enum {string} */
+                    platform: "android" | "ios";
+                    push_token: string;
+                    app_version?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Registered. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            registered: boolean;
+                            push_available: boolean;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    removePushDevice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                installationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Removed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            removed: boolean;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    getMyDeletionRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The request (or null) and the notice. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeletionRequestEnvelope"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+        };
+    };
+    requestAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason?: string;
+                    acknowledged: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Recorded. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DeletionRequestEnvelope"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    withdrawAccountDeletion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Withdrawn. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            withdrawn: boolean;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    listAccountDeletionRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Requests. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["DeletionRequest"][];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
         };
     };
     listMyOrders: {
@@ -27315,6 +29474,35 @@ export interface operations {
             422: components["responses"]["Error"];
         };
     };
+    getOrderMealRecipe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                mealId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The recipe. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CustomerRecipe"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
     myOrderDelivery: {
         parameters: {
             query?: never;
@@ -31885,6 +34073,1363 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryBatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["CulinaryBatch"][];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    culinarySubmit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    title?: string;
+                    /** Format: uuid */
+                    chef_id?: string;
+                    text?: string;
+                    files?: string[];
+                };
+                "application/json": {
+                    title?: string;
+                    chef_id?: string;
+                    text?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryBatch"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            400: components["responses"]["Error"];
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            413: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+            503: components["responses"]["Error"];
+        };
+    };
+    culinaryBatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryBatch"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    culinaryRetryItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": {
+                    force?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryBatch"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryDiscardItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryBatch"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    culinaryConfirmMatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    line_index: number;
+                    ingredient_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinarySource"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryDownload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/octet-stream": string;
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    culinaryMyQueue: {
+        parameters: {
+            query?: {
+                tab?: "pending" | "evaluated" | "missing_info" | "high_cost" | "allergens" | "recommended" | "approved" | "returned" | "all";
+                q?: string;
+                sort?: "updated" | "cost" | "contribution" | "findings" | "name";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryQueuePage"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    culinaryMyEvaluation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryEvaluation"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    culinaryEvaluate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CulinaryEvalOptions"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryEvaluation"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryRespond: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    response: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryFinding"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryQueue: {
+        parameters: {
+            query?: {
+                tab?: "pending" | "evaluated" | "missing_info" | "high_cost" | "allergens" | "recommended" | "approved" | "returned" | "all";
+                q?: string;
+                sort?: "updated" | "cost" | "contribution" | "findings" | "name";
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryQueuePage"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    culinaryCompare: {
+        parameters: {
+            query?: {
+                ids?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["CulinaryEvaluation"][];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryEvaluation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryEvaluation"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    culinaryLatestEvaluation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryEvaluation"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    culinaryResolve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "resolved" | "dismissed";
+                    resolution: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryFinding"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryRelease: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryDocument"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryEvaluateWithPolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CulinaryEvalOptions"] & {
+                    /** Format: uuid */
+                    recipe_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryEvaluation"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryEvaluateBulk: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    recipe_ids: string[];
+                    policy_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            queued?: number;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CulinaryDecisionInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryEvaluation"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryPriceImpacts: {
+        parameters: {
+            query?: {
+                exceeded?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["CulinaryPriceImpact"][];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    culinaryPolicies: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["CulinaryPolicy"][];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    culinaryCreatePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CulinaryPolicyInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryPolicy"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryUpdatePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CulinaryPolicyInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryPolicy"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryApprovePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    approval_ref: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryPolicy"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryArchivePolicy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryPolicy"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    culinaryCategories: {
+        parameters: {
+            query?: {
+                all?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["CulinaryCriteria"][];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    culinaryCreateCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CulinaryCriteriaInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryCriteria"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryUpdateCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CulinaryCriteriaInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryCriteria"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryApproveCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryCriteria"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            409: components["responses"]["Error"];
+        };
+    };
+    culinaryEstimates: {
+        parameters: {
+            query?: {
+                ingredient_id?: string;
+                status?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["CulinaryEstimate"][];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    culinaryRecordEstimate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CulinaryEstimateInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryEstimate"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryReviewEstimate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    status: "verified" | "approved" | "rejected";
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryEstimate"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryVerifySupplierPrice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    note?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            verified?: boolean;
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+        };
+    };
+    culinaryKits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["CulinaryKit"][];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    culinaryCreateKit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CulinaryKitInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryKit"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryUpdateKit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CulinaryKitInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryKit"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryKitCosting: {
+        parameters: {
+            query?: {
+                policy_id?: string;
+                save?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryKitCosting"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinarySimulate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CulinarySimulationInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinarySimulation"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinaryScenarios: {
+        parameters: {
+            query?: {
+                recipe_id?: string;
+                kit_id?: string;
+                ids?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: {
+                            items: components["schemas"]["CulinaryScenario"][];
+                        };
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    culinaryPlanCosting: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CulinaryPlanCostingInput"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinaryPlanCosting"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+            404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
+        };
+    };
+    culinarySettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinarySettings"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
+        };
+    };
+    culinaryUpdateSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CulinarySettings"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["CulinarySettings"];
+                        meta: components["schemas"]["Meta"];
+                    };
+                };
+            };
+            401: components["responses"]["Error"];
+            403: components["responses"]["Error"];
             422: components["responses"]["Error"];
         };
     };

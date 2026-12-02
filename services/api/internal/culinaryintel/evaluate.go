@@ -796,8 +796,8 @@ func (s *Service) saveFindings(ctx context.Context, tx pgx.Tx, recipeID, version
 		fp := truncate(f.Fingerprint, 200)
 		keep = append(keep, fp)
 		if _, err := tx.Exec(ctx, `INSERT INTO recipe_findings (recipe_id, version_id, evaluation_id, code, fingerprint, severity, source, category, message, detail)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-			ON CONFLICT (version_id, source, fingerprint) DO UPDATE SET evaluation_id = EXCLUDED.evaluation_id, severity = EXCLUDED.severity,
+			VALUES ($1, $2, NULLIF($3, '')::uuid, $4, $5, $6, $7, $8, $9, $10)
+			ON CONFLICT (version_id, source, fingerprint) DO UPDATE SET evaluation_id = COALESCE(EXCLUDED.evaluation_id, recipe_findings.evaluation_id), severity = EXCLUDED.severity,
 			  category = EXCLUDED.category, message = EXCLUDED.message, detail = EXCLUDED.detail, updated_at = now(),
 			  status = CASE WHEN recipe_findings.status = 'superseded' THEN 'open' ELSE recipe_findings.status END`,
 			recipeID, versionID, evalID, f.Code, fp, f.Severity, source, f.Category, truncate(f.Message, 1000), raw); err != nil {

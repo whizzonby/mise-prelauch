@@ -42,7 +42,10 @@ func factOf(t *testing.T, res map[string]any, key string) (float64, bool) {
 func TestIntelligenceToolsFollowPermissions(t *testing.T) {
 	h := newHarness(t)
 	want := map[string]string{
-		"finance":    "business_risks,data_readiness,expense_breakdown,financial_summary,knowledge_search,revenue_and_subscriptions,run_financial_scenario",
+		// Sprint 10.1: finance also holds the culinary domain (recipe costing and commercial).
+		"finance": "business_risks,compare_recipe_costs,data_readiness,expense_breakdown,financial_summary,get_meal_kit_cost,get_pending_recipe_reviews," +
+			"get_recipe_cost_breakdown,get_recipe_cost_drivers,get_recipe_validation_findings,get_subscription_category_fit,get_subscription_contribution," +
+			"get_supplier_price_impact,knowledge_search,revenue_and_subscriptions,run_financial_scenario,run_recipe_pricing_scenario",
 		"operations": "business_risks,data_readiness,delivery_metrics,knowledge_search,meal_intelligence,meal_performance,production_metrics,support_trends",
 		"marketing":  "business_risks,cancellation_reasons,conversion_funnel,customer_segments,data_readiness,knowledge_search",
 	}
@@ -52,8 +55,8 @@ func TestIntelligenceToolsFollowPermissions(t *testing.T) {
 		}
 	}
 	owner := bearer(h.adminLogin("owner-tools@mise.test", "super_admin"))
-	if n := len(toolNames(t, h, owner)); n != 20 {
-		t.Errorf("super admin sees %d tools, want 20", n)
+	if n := len(toolNames(t, h, owner)); n != 30 {
+		t.Errorf("super admin sees %d tools, want 30 (20 + 10 culinary)", n)
 	}
 
 	// Staff without intelligence, customers and guests are refused.

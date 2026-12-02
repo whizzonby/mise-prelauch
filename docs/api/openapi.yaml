@@ -111,6 +111,8 @@ tags:
     description: "Customer-app behaviour events (Sprint 9.2)."
   - name: admin-intelligence
     description: "Mise Intelligence (Sprint 9.2): admin-only executive intelligence."
+  - name: admin-culinary-intel
+    description: "Culinary intelligence (Sprint 10.1): admin-only recipe import, validation, costing and commercial evaluation."
 paths:
   /api/v1/health:
     get:
@@ -14711,6 +14713,1023 @@ paths:
         "403": { $ref: "#/components/responses/Error" }
         "404": { $ref: "#/components/responses/Error" }
         "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/submissions:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinarySubmit
+      description: "Needs recipe_intel.submit. Upload recipe documents (Word .docx, Excel .xlsx, text PDF, plain text; content-sniffed, macros refused, 10 MB each, 20 per submission, 50 MB in all) and/or pasted text. Files are kept privately and quarantined; extraction runs in the background and every recipe found becomes a draft for review."
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { type: object, properties: { title: { type: string }, chef_id: { type: string, format: uuid }, text: { type: string }, files: { type: array, items: { type: string, format: binary } } } }
+          application/json:
+            schema: { type: object, properties: { title: { type: string }, chef_id: { type: string }, text: { type: string } } }
+      responses:
+        "201":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryBatch" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryBatches
+      description: "Needs recipe_intel.submit. The caller's submissions (all, with recipe_intel.read), with progress."
+      security: [{ adminSession: [] }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/CulinaryBatch" } } } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/submissions/{id}:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryBatch
+      description: "Needs recipe_intel.submit. One submission with its documents and recipes (the caller's own unless recipe_intel.read)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryBatch" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/items/{id}/retry:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryRetryItem
+      description: "Needs recipe_intel.submit. Queue a failed item again, or import a duplicate anyway (force)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { type: object, properties: { force: { type: boolean } } }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryBatch" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/items/{id}/discard:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryDiscardItem
+      description: "Needs recipe_intel.submit. Drop an item that should not become a recipe."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryBatch" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/items/{id}/matches:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryConfirmMatch
+      description: "Needs recipe_intel.submit. Confirm (ingredient_id) or reject (empty) the catalogue match of one extracted line. A confirmed line is added to the open draft when its unit converts. Never creates an ingredient."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [line_index], properties: { line_index: { type: integer }, ingredient_id: { type: string } } }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinarySource" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/documents/{id}/download:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryDownload
+      description: "Needs recipe_intel.submit. The original file, once a scanner cleared it or it was released (audited). Served as an attachment with nosniff."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/my/queue:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryMyQueue
+      description: "Needs recipe_intel.submit. The caller's own recipes and their evaluation status (findings only, never money)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: tab, in: query, schema: { type: string, enum: [pending, evaluated, missing_info, high_cost, allergens, recommended, approved, returned, all] } }, { name: q, in: query, schema: { type: string } }, { name: sort, in: query, schema: { type: string, enum: [updated, cost, contribution, findings, name] } }, { name: page, in: query, schema: { type: integer, minimum: 1 } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryQueuePage" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/my/evaluations/{id}:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryMyEvaluation
+      description: "Needs recipe_intel.submit. An evaluation of the caller's own recipe. Money, prices, categories and the AI review are removed server-side unless the caller holds the matching permissions."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryEvaluation" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/recipes/{id}/evaluate:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryEvaluate
+      description: "Needs recipe_intel.submit. Evaluate the recipe's latest version (own recipes, or any with recipe_intel.read). Idempotent per version content, policy and day unless force. Choosing a policy needs recipe_commercial.manage."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CulinaryEvalOptions" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryEvaluation" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/findings/{id}/respond:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryRespond
+      description: "Needs recipe_intel.submit. The recipe's chef answers a finding (clarification). The recipe itself is never changed here."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [response], properties: { response: { type: string, maxLength: 2000 } } }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryFinding" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/queue:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryQueue
+      description: "Needs recipe_intel.read. The review workspace: every recipe with its latest evaluation. Tabs pending, evaluated, missing_info, high_cost, allergens, recommended, approved, returned, all. Money columns need recipe_costing.read / recipe_commercial.read."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: tab, in: query, schema: { type: string, enum: [pending, evaluated, missing_info, high_cost, allergens, recommended, approved, returned, all] } }, { name: q, in: query, schema: { type: string } }, { name: sort, in: query, schema: { type: string, enum: [updated, cost, contribution, findings, name] } }, { name: page, in: query, schema: { type: integer, minimum: 1 } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryQueuePage" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/compare:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryCompare
+      description: "Needs recipe_intel.read. Two to six evaluations side by side (ids comma-separated)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: ids, in: query, schema: { type: string } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/CulinaryEvaluation" } } } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/evaluations/{id}:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryEvaluation
+      description: "Needs recipe_intel.read. One evaluation: original submission, extracted recipe, findings, costing, commercial result, categories, AI review and decisions (sections filtered by permission)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryEvaluation" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/recipes/{id}/evaluation:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryLatestEvaluation
+      description: "Needs recipe_intel.read. The newest evaluation of the recipe's latest version."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryEvaluation" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/findings/{id}/resolve:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryResolve
+      description: "Needs recipes.review. Close a finding as resolved or dismissed, with a note."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [status, resolution], properties: { status: { type: string, enum: [resolved, dismissed] }, resolution: { type: string } } }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryFinding" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/documents/{id}/release:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryRelease
+      description: "Needs recipe_documents.release. Release a quarantined document for download when no scanner is configured (rejected files never). Audited."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [reason], properties: { reason: { type: string } } }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryDocument" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/evaluations:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryEvaluateWithPolicy
+      description: "Needs recipe_commercial.manage. Evaluate a recipe with a chosen (draft or test-scenario) pricing policy."
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { allOf: [ { $ref: "#/components/schemas/CulinaryEvalOptions" }, { type: object, required: [recipe_id], properties: { recipe_id: { type: string, format: uuid } } } ] }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryEvaluation" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/evaluations/bulk:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryEvaluateBulk
+      description: "Needs recipe_commercial.manage. Queue evaluations of up to 200 recipes (background jobs; one failure never fails the rest)."
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [recipe_ids], properties: { recipe_ids: { type: array, items: { type: string, format: uuid } }, policy_id: { type: string } } }
+      responses:
+        "202":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: object, properties: { queued: { type: integer } } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/evaluations/{id}/decision:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryDecide
+      description: "Needs recipe_commercial.approve. Record a commercial decision (approve categories among the approved, eligible or conditional ones; return to the chef; reject; hold). Never by the version's author; never changes a recipe, a published price or a menu."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CulinaryDecisionInput" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryEvaluation" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/price-impacts:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryPriceImpacts
+      description: "Needs recipe_costing.read. Recent price-change reassessments (old and new cost per serving and contribution)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: exceeded, in: query, schema: { type: boolean } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/CulinaryPriceImpact" } } } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/policies:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryPolicies
+      description: "Needs recipe_commercial.read. Pricing policies (approved first)."
+      security: [{ adminSession: [] }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/CulinaryPolicy" } } } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryCreatePolicy
+      description: "Needs recipe_commercial.manage. Draft a pricing policy. Unset figures are reported as missing costs, never zero."
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CulinaryPolicyInput" }
+      responses:
+        "201":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryPolicy" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/policies/{id}:
+    put:
+      tags: [admin-culinary-intel]
+      operationId: culinaryUpdatePolicy
+      description: "Needs recipe_commercial.manage. Edit a draft policy (approved ones are fixed)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CulinaryPolicyInput" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryPolicy" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/policies/{id}/approve:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryApprovePolicy
+      description: "Needs recipe_commercial.approve. Make a draft the production policy (the previous one is archived). Not by its author; never a test scenario; needs an approval reference."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [approval_ref], properties: { approval_ref: { type: string } } }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryPolicy" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/policies/{id}/archive:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryArchivePolicy
+      description: "Needs recipe_commercial.manage. Withdraw a policy."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryPolicy" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/categories:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryCategories
+      description: "Needs recipe_commercial.read. Subscription category criteria (all=true includes archived)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: all, in: query, schema: { type: boolean } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/CulinaryCriteria" } } } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryCreateCategory
+      description: "Needs recipe_commercial.manage. Draft category criteria."
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CulinaryCriteriaInput" }
+      responses:
+        "201":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryCriteria" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/categories/{id}:
+    put:
+      tags: [admin-culinary-intel]
+      operationId: culinaryUpdateCategory
+      description: "Needs recipe_commercial.manage. Edit draft criteria."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CulinaryCriteriaInput" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryCriteria" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/categories/{id}/approve:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryApproveCategory
+      description: "Needs recipe_commercial.approve. Approve draft criteria (not by their author; never a test scenario)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryCriteria" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "409": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/market-prices:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryEstimates
+      description: "Needs recipe_costing.read. Market price estimates (kept apart from supplier and purchase prices)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: ingredient_id, in: query, schema: { type: string, format: uuid } }, { name: status, in: query, schema: { type: string } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/CulinaryEstimate" } } } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryRecordEstimate
+      description: "Needs market_prices.manage. Record an indicative market price with its source and date (unverified until reviewed)."
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CulinaryEstimateInput" }
+      responses:
+        "201":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryEstimate" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/market-prices/{id}/review:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryReviewEstimate
+      description: "Needs market_prices.approve. Verify, approve or reject an estimate (approval not by its recorder; approval signals a price change)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, required: [status], properties: { status: { type: string, enum: [verified, approved, rejected] }, note: { type: string } } }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryEstimate" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/supplier-prices/{id}/verify:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryVerifySupplierPrice
+      description: "Needs market_prices.approve. Record that a supplier price was checked (not by its recorder)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { note: { type: string } } }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: object, properties: { verified: { type: boolean } } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/kits:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryKits
+      description: "Needs recipe_commercial.read. Meal kits."
+      security: [{ adminSession: [] }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/CulinaryKit" } } } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryCreateKit
+      description: "Needs recipe_commercial.manage. Create a meal kit (components, packaging, recipe card, delivery allocation)."
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CulinaryKitInput" }
+      responses:
+        "201":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryKit" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/kits/{id}:
+    put:
+      tags: [admin-culinary-intel]
+      operationId: culinaryUpdateKit
+      description: "Needs recipe_commercial.manage. Replace a meal kit."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CulinaryKitInput" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryKit" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/kits/{id}/costing:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryKitCosting
+      description: "Needs recipe_commercial.read. A kit's cost per portion (shared sub-recipes counted once) and contribution; save=true stores a snapshot."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string, format: uuid } }, { name: policy_id, in: query, schema: { type: string, format: uuid } }, { name: save, in: query, schema: { type: boolean } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryKitCosting" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/simulate:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinarySimulate
+      description: "Needs recipe_commercial.read. Recalculate a recipe or kit with hypothetical assumptions through the same engine; baseline beside scenario. Saving (name) needs recipe_commercial.manage."
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CulinarySimulationInput" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinarySimulation" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/scenarios:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinaryScenarios
+      description: "Needs recipe_commercial.read. Saved scenarios (filter by recipe_id, kit_id or ids for comparison)."
+      security: [{ adminSession: [] }]
+      parameters: [{ name: recipe_id, in: query, schema: { type: string, format: uuid } }, { name: kit_id, in: query, schema: { type: string, format: uuid } }, { name: ids, in: query, schema: { type: string } }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { type: object, required: [items], properties: { items: { type: array, items: { $ref: "#/components/schemas/CulinaryScenario" } } } }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/plan-costing:
+    post:
+      tags: [admin-culinary-intel]
+      operationId: culinaryPlanCosting
+      description: "Needs recipe_commercial.read. Weekly plan economics for one to five menu mixes (low, mix and high scenarios), with four- and five-billing-week months."
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CulinaryPlanCostingInput" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinaryPlanCosting" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "404": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
+  /api/v1/admin/culinary-intel/settings:
+    get:
+      tags: [admin-culinary-intel]
+      operationId: culinarySettings
+      description: "Needs recipe_commercial.read. Alert thresholds, price age limits, document retention and the AI review switch."
+      security: [{ adminSession: [] }]
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinarySettings" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+    put:
+      tags: [admin-culinary-intel]
+      operationId: culinaryUpdateSettings
+      description: "Needs recipe_commercial.approve. Replace the settings."
+      security: [{ adminSession: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CulinarySettings" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data, meta]
+                properties:
+                  data: { $ref: "#/components/schemas/CulinarySettings" }
+                  meta: { $ref: "#/components/schemas/Meta" }
+        "401": { $ref: "#/components/responses/Error" }
+        "403": { $ref: "#/components/responses/Error" }
+        "422": { $ref: "#/components/responses/Error" }
 components:
   securitySchemes:
     guestSession:
@@ -17318,7 +18337,7 @@ components:
       properties:
         code: { type: string }
         name: { type: string }
-        dimension: { type: string, enum: [mass, volume, count, portion] }
+        dimension: { type: string, enum: [mass, volume, count, portion, named], description: "named: a unit that measures only itself (clove, can, bunch, batch); it converts only through an ingredient-specific rule." }
         to_base: { type: string, pattern: "^-?[0-9]+(\\.[0-9]+)?$", description: "An exact decimal, as a string." }
     UnitConversion:
       type: object
@@ -17580,6 +18599,23 @@ components:
           properties:
             recipe_id: { type: string, format: uuid }
             yield_servings: { type: integer }
+            yield_stated: { type: boolean, description: "False when an imported recipe's document stated no servings: yield_servings is then a placeholder (Sprint 10.1)." }
+            yield_quantity: { type: [string, "null"], description: "What one batch makes as a quantity (a sub-recipe's yield)." }
+            yield_unit: { type: [string, "null"] }
+            components:
+              type: array
+              description: Sub-recipes the version uses (Sprint 10.1).
+              items:
+                type: object
+                properties:
+                  id: { type: string }
+                  position: { type: integer }
+                  sub_recipe_id: { type: string }
+                  sub_recipe_name: { type: string }
+                  sub_recipe_code: { type: string }
+                  quantity: { type: string }
+                  unit: { type: string }
+                  note: { type: string }
             serving_size: { type: string }
             serving_size_g: { type: [string, "null"], description: "An exact decimal, as a string; null when not provided." }
             kitchen_prep_minutes: { type: [integer, "null"] }
@@ -17663,6 +18699,19 @@ components:
       additionalProperties: false
       properties:
         yield_servings: { type: integer }
+        yield_quantity: { type: string, description: "Batch yield as a quantity; empty clears it (Sprint 10.1)." }
+        yield_unit: { type: string }
+        components:
+          type: array
+          description: Replaces the sub-recipe list (Sprint 10.1). No cycles; a version with sub-recipes cannot be finally approved until production expands them.
+          items:
+            type: object
+            required: [sub_recipe_id, quantity, unit]
+            properties:
+              sub_recipe_id: { type: string, format: uuid }
+              quantity: { type: string }
+              unit: { type: string, description: "The sub-recipe's yield unit (convertible), batch or portion." }
+              note: { type: string }
         serving_size: { type: string }
         serving_size_g: { type: [string, "null"], description: "An exact decimal, as a string; null when not provided." }
         kitchen_prep_minutes: { type: integer }
@@ -18587,11 +19636,14 @@ components:
         currency: { type: string }
         valid_from: { type: string, format: date }
         valid_until: { type: [string, "null"], format: date }
-        origin: { type: string, enum: [price_list, quotation, verbal, other] }
+        origin: { type: string, enum: [price_list, quotation, verbal, contract, other] }
         quotation_id: { type: [string, "null"] }
         note: { type: string }
         recorded_by_name: { type: string }
         created_at: { type: string, format: date-time }
+        contract_reference: { type: string }
+        discount_included: { type: boolean, description: "The amount is already net of purchasing discounts (no policy discount applies)." }
+        verified: { type: boolean }
     SupplierProduct:
       type: object
       required: [id, supplier_id, supplier_name, supplier_status, supplier_qualified, kind, ingredient_id, ingredient_name, base_unit, sku, name, description, grade, specification, pack_quantity, pack_unit, pack_description, min_order_packs, lead_time_days, availability, delivery_constraints, mapping_status, mapping_note, mapping_reviewer_name, mapping_reviewed_at, active, pack_base, pack_approximate, price, created_at, updated_at]
@@ -19661,8 +20713,10 @@ components:
         currency: { type: string }
         valid_from: { type: string, format: date }
         valid_until: { type: string, format: date }
-        origin: { type: string, enum: [price_list, quotation, verbal, other] }
+        origin: { type: string, enum: [price_list, quotation, verbal, contract, other] }
         note: { type: string }
+        contract_reference: { type: string, description: "Required for origin contract." }
+        discount_included: { type: boolean }
       description: Per pack. Earlier prices are kept.
     # ---------------- Sprint 7: fulfillment and delivery
     FulfillmentItem:
@@ -22567,3 +23621,486 @@ components:
         approval_ref: { type: string }
         last_period_from: { type: string, format: date, nullable: true }
         updated_at: { type: string, format: date-time }
+    CulinaryEvalOptions:
+      type: object
+      properties:
+        policy_id: { type: string, description: "A draft or test-scenario policy; empty = the approved one." }
+        force: { type: boolean }
+    CulinaryDocument:
+      type: object
+      required: [id, original_name, media_type, size_bytes, sha256, status, scan_result, can_download, retain_until, created_at]
+      properties:
+        id: { type: string, format: uuid }
+        batch_id: { type: string, format: uuid, nullable: true }
+        original_name: { type: string }
+        media_type: { type: string }
+        size_bytes: { type: integer }
+        sha256: { type: string }
+        status: { type: string, enum: [quarantined, clean, released, rejected] }
+        scan_result: { type: string }
+        released_at: { type: string, format: date-time, nullable: true }
+        release_reason: { type: string }
+        text_chars: { type: integer, nullable: true }
+        extraction_note: { type: string }
+        retain_until: { type: string, format: date }
+        purged: { type: boolean }
+        uploaded_by: { type: string, nullable: true }
+        uploader_name: { type: string }
+        created_at: { type: string, format: date-time }
+        duplicate_of: { type: string, nullable: true }
+        can_download: { type: boolean }
+    CulinaryItem:
+      type: object
+      required: [id, position, title, status, method]
+      properties:
+        id: { type: string, format: uuid }
+        document_id: { type: string, nullable: true }
+        position: { type: integer }
+        title: { type: string }
+        status: { type: string, enum: [pending, extracted, drafted, duplicate, failed, discarded] }
+        method: { type: string, enum: [deterministic, ai, manual] }
+        recipe_id: { type: string, nullable: true }
+        version_id: { type: string, nullable: true }
+        duplicate_of_item: { type: string, nullable: true }
+        duplicate_of_recipe: { type: string, nullable: true }
+        error: { type: string }
+        attempts: { type: integer }
+        evaluation_id: { type: string, nullable: true }
+        evaluation_status: { type: string, nullable: true }
+        updated_at: { type: string, format: date-time }
+    CulinaryBatch:
+      type: object
+      required: [id, code, title, status, created_at, progress]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        title: { type: string }
+        chef_id: { type: string, nullable: true }
+        chef_name: { type: string, nullable: true }
+        status: { type: string, enum: [queued, processing, completed, completed_with_errors, failed] }
+        created_by: { type: string, nullable: true }
+        created_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time, nullable: true }
+        progress: { type: object, additionalProperties: { type: integer } }
+        documents: { type: array, items: { $ref: "#/components/schemas/CulinaryDocument" } }
+        items: { type: array, items: { $ref: "#/components/schemas/CulinaryItem" } }
+    CulinaryLineMatch:
+      type: object
+      required: [line_index, raw_name, method, confidence, status, candidates]
+      properties:
+        line_index: { type: integer }
+        raw_name: { type: string }
+        ingredient_id: { type: string, nullable: true }
+        ingredient_name: { type: string, nullable: true }
+        method: { type: string, enum: [exact, alias, regional, similar, ai, manual, none] }
+        confidence: { type: number }
+        status: { type: string, enum: [matched, needs_confirmation, confirmed, rejected, unmatched] }
+        candidates: { type: array, items: { type: object, properties: { ingredient_id: { type: string }, name: { type: string }, confidence: { type: number }, why: { type: string } } } }
+    CulinarySource:
+      type: object
+      required: [item_id, batch_id, batch_code, method, source_text, extraction, matches]
+      properties:
+        item_id: { type: string }
+        batch_id: { type: string }
+        batch_code: { type: string }
+        document: { allOf: [ { $ref: "#/components/schemas/CulinaryDocument" } ], nullable: true }
+        method: { type: string }
+        source_text: { type: string }
+        extraction: { type: object, additionalProperties: true, description: "The recipe as extracted (never edited), with source references." }
+        matches: { type: array, items: { $ref: "#/components/schemas/CulinaryLineMatch" } }
+    CulinaryFinding:
+      type: object
+      required: [id, code, severity, source, category, message, status]
+      properties:
+        id: { type: string, format: uuid }
+        code: { type: string }
+        severity: { type: string, enum: [blocker, warning, info] }
+        source: { type: string, enum: [deterministic, ai] }
+        category: { type: string }
+        message: { type: string }
+        detail: { type: object, additionalProperties: true }
+        status: { type: string, enum: [open, responded, resolved, dismissed, superseded] }
+        chef_response: { type: string }
+        responded_at: { type: string, format: date-time, nullable: true }
+        resolution: { type: string }
+        resolved_at: { type: string, format: date-time, nullable: true }
+        updated_at: { type: string, format: date-time }
+    CulinaryDecision:
+      type: object
+      properties:
+        id: { type: string }
+        decision: { type: string, enum: [approve_categories, return_to_chef, reject, hold] }
+        categories: { type: array, items: { type: string } }
+        proposed_price_minor: { type: integer, nullable: true }
+        notes: { type: string }
+        decided_by_name: { type: string }
+        created_at: { type: string, format: date-time }
+    CulinaryDecisionInput:
+      type: object
+      required: [decision, notes]
+      properties:
+        decision: { type: string, enum: [approve_categories, return_to_chef, reject, hold] }
+        categories: { type: array, items: { type: string } }
+        proposed_price_minor: { type: integer }
+        notes: { type: string }
+    CulinaryCosting:
+      type: object
+      description: "Deterministic batch costing (costing.Result). Money in TT$ cents; a null figure is missing, never zero."
+      additionalProperties: true
+      properties:
+        lines: { type: array, items: { type: object, additionalProperties: true } }
+        sub_recipes: { type: array, items: { type: object, additionalProperties: true } }
+        batch_minor: { type: integer }
+        per_serving_minor: { type: integer, nullable: true }
+        complete: { type: boolean }
+        gaps: { type: array, items: { type: string } }
+        drivers: { type: array, items: { type: object, properties: { name: { type: string }, cost_minor: { type: integer }, share_bps: { type: integer } } } }
+    CulinaryCommercial:
+      type: object
+      description: "Selling price and contribution under a policy. Contribution uses net sales (excluding VAT) as its denominator and is not profit."
+      additionalProperties: true
+      properties:
+        selling_price_minor: { type: integer, nullable: true }
+        net_sales_minor: { type: integer, nullable: true }
+        contribution_minor: { type: integer, nullable: true }
+        contribution_bps: { type: integer, nullable: true }
+        coverage_complete: { type: boolean }
+        contribution_is_upper_bound: { type: boolean }
+        missing: { type: array, items: { type: string } }
+        recommendations: { type: array, items: { type: object, additionalProperties: true } }
+        components: { type: array, items: { type: object, additionalProperties: true } }
+    CulinaryCategoryFit:
+      type: object
+      properties:
+        key: { type: string }
+        label: { type: string }
+        status: { type: string, enum: [eligible, conditional, ineligible, insufficient_data] }
+        criteria_status: { type: string }
+        summary: { type: string }
+        reasons: { type: array, items: { type: object, properties: { criterion: { type: string }, outcome: { type: string }, detail: { type: string } } } }
+    CulinaryAssessment:
+      type: object
+      required: [as_of, hypothetical, analysis, findings, missing_information]
+      properties:
+        as_of: { type: string, format: date }
+        hypothetical: { type: boolean }
+        recipe_name: { type: string }
+        analysis: { type: object, additionalProperties: true }
+        findings: { type: object, properties: { blocker: { type: integer }, warning: { type: integer }, info: { type: integer } } }
+        costing: { allOf: [ { $ref: "#/components/schemas/CulinaryCosting" } ], nullable: true }
+        price_reliability: { type: object, nullable: true, additionalProperties: true }
+        commercial: { allOf: [ { $ref: "#/components/schemas/CulinaryCommercial" } ], nullable: true }
+        categories: { type: array, items: { $ref: "#/components/schemas/CulinaryCategoryFit" } }
+        suggestions: { type: array, items: { type: object, additionalProperties: true } }
+        policy_note: { type: string }
+        missing_information: { type: array, items: { type: string } }
+        withheld: { type: array, items: { type: string } }
+    CulinaryEvaluation:
+      type: object
+      required: [id, recipe_id, recipe_code, recipe_name, version_id, version, version_status, status, ai_status, findings, decisions, access]
+      properties:
+        id: { type: string, format: uuid }
+        recipe_id: { type: string }
+        recipe_code: { type: string }
+        recipe_name: { type: string }
+        chef_name: { type: string }
+        version_id: { type: string }
+        version: { type: integer }
+        version_status: { type: string }
+        batch_id: { type: string, nullable: true }
+        policy_id: { type: string, nullable: true }
+        snapshot_id: { type: string, nullable: true }
+        status: { type: string, enum: [queued, running, completed, failed] }
+        assessment: { allOf: [ { $ref: "#/components/schemas/CulinaryAssessment" } ], nullable: true }
+        ai_status: { type: string, enum: [not_requested, unavailable, completed, rejected, failed] }
+        ai_review: { type: object, nullable: true, additionalProperties: true }
+        ai_note: { type: string }
+        error: { type: string }
+        created_at: { type: string, format: date-time }
+        completed_at: { type: string, format: date-time, nullable: true }
+        findings: { type: array, items: { $ref: "#/components/schemas/CulinaryFinding" } }
+        decisions: { type: array, items: { $ref: "#/components/schemas/CulinaryDecision" } }
+        source: { allOf: [ { $ref: "#/components/schemas/CulinarySource" } ], nullable: true }
+        recipe_version: { type: object, nullable: true, additionalProperties: true }
+        access: { type: object, properties: { All: { type: boolean }, Costing: { type: boolean }, Commercial: { type: boolean } } }
+    CulinaryQueueItem:
+      type: object
+      properties:
+        recipe_id: { type: string }
+        recipe_code: { type: string }
+        recipe_name: { type: string }
+        chef_name: { type: string }
+        version: { type: integer }
+        version_status: { type: string }
+        evaluation_id: { type: string, nullable: true }
+        evaluation_status: { type: string, nullable: true }
+        blockers: { type: integer }
+        warnings: { type: integer }
+        potential_allergens: { type: array, items: { type: string } }
+        per_serving_minor: { type: integer, nullable: true }
+        cost_complete: { type: boolean, nullable: true }
+        selling_price_minor: { type: integer, nullable: true }
+        contribution_bps: { type: integer, nullable: true }
+        eligible_categories: { type: array, items: { type: string } }
+        last_decision: { type: string, nullable: true }
+        from_import: { type: boolean }
+        updated_at: { type: string, format: date-time }
+    CulinaryQueuePage:
+      type: object
+      required: [items, total, page, counts]
+      properties:
+        items: { type: array, items: { $ref: "#/components/schemas/CulinaryQueueItem" } }
+        total: { type: integer }
+        page: { type: integer }
+        counts: { type: object, additionalProperties: { type: integer } }
+        access: { type: object, additionalProperties: true }
+    CulinaryPolicyInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        is_test_scenario: { type: boolean }
+        vat_treatment: { type: string, enum: [excluded, included, undecided] }
+        vat_bps: { type: integer, nullable: true }
+        target_food_cost_bps: { type: integer, nullable: true }
+        target_food_packaging_bps: { type: integer, nullable: true }
+        min_contribution_bps: { type: integer, nullable: true }
+        min_contribution_minor: { type: integer, nullable: true }
+        target_price_minor: { type: integer, nullable: true }
+        max_ingredient_cost_minor: { type: integer, nullable: true }
+        packaging_minor: { type: integer, nullable: true }
+        labour_minor: { type: integer, nullable: true }
+        consumables_minor: { type: integer, nullable: true }
+        other_direct_minor: { type: integer, nullable: true }
+        delivery_allocation_minor: { type: integer, nullable: true }
+        payment_fee_bps: { type: integer, nullable: true }
+        payment_fee_fixed_minor: { type: integer, nullable: true }
+        waste_allowance_bps: { type: integer, nullable: true }
+        retail_discount_bps: { type: integer, nullable: true }
+        price_rounding_minor: { type: integer, nullable: true }
+    CulinaryPolicy:
+      allOf:
+        - { $ref: "#/components/schemas/CulinaryPolicyInput" }
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [draft, approved, archived] }
+            approval_ref: { type: string }
+            created_by: { type: string, nullable: true }
+            approved_by: { type: string, nullable: true }
+            approved_at: { type: string, format: date-time, nullable: true }
+            updated_at: { type: string, format: date-time }
+    CulinaryCriteriaInput:
+      type: object
+      required: [key, label]
+      properties:
+        key: { type: string }
+        label: { type: string }
+        plan_id: { type: string }
+        is_test_scenario: { type: boolean }
+        notes: { type: string }
+        criteria:
+          type: object
+          properties:
+            max_food_cost_per_portion_minor: { type: integer }
+            max_selling_price_minor: { type: integer }
+            min_contribution_bps: { type: integer }
+            portion_factor_bps: { type: integer }
+            required_diet: { type: array, items: { type: string } }
+            excluded_allergens: { type: array, items: { type: string } }
+            requires_verified_nutrition: { type: boolean }
+            min_protein_g: { type: integer }
+            max_kitchen_prep_minutes: { type: integer }
+            max_ingredient_lines: { type: integer }
+            min_batch_servings: { type: integer }
+            requires_priced_ingredients: { type: boolean }
+            requires_available_supply: { type: boolean }
+            packaging_requirement: { type: string }
+            delivery_requirement: { type: string }
+    CulinaryCriteria:
+      allOf:
+        - { $ref: "#/components/schemas/CulinaryCriteriaInput" }
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            plan_name: { type: string, nullable: true }
+            status: { type: string, enum: [draft, approved, archived] }
+            created_by: { type: string, nullable: true }
+            approved_at: { type: string, format: date-time, nullable: true }
+            updated_at: { type: string, format: date-time }
+    CulinaryEstimateInput:
+      type: object
+      required: [ingredient_id, amount_minor, per_quantity, unit, source, observed_on]
+      properties:
+        ingredient_id: { type: string, format: uuid }
+        amount_minor: { type: integer }
+        per_quantity: { type: string }
+        unit: { type: string }
+        source: { type: string }
+        source_reference: { type: string }
+        observed_on: { type: string, format: date }
+        expires_on: { type: string, format: date }
+        retail: { type: boolean }
+        note: { type: string }
+    CulinaryEstimate:
+      type: object
+      properties:
+        id: { type: string }
+        ingredient_id: { type: string }
+        ingredient_name: { type: string }
+        amount_minor: { type: integer }
+        currency: { type: string }
+        per_quantity: { type: string }
+        unit: { type: string }
+        source: { type: string }
+        source_reference: { type: string }
+        observed_on: { type: string, format: date }
+        expires_on: { type: string, nullable: true }
+        retail: { type: boolean }
+        status: { type: string, enum: [unverified, verified, approved, rejected] }
+        origin: { type: string, enum: [staff, ai_suggestion, demo_fixture] }
+        note: { type: string }
+        recorded_by: { type: string, nullable: true }
+        reviewed_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+    CulinaryKitInput:
+      type: object
+      required: [name, components]
+      properties:
+        name: { type: string }
+        meal_id: { type: string }
+        kind: { type: string, enum: [raw, prepared, mixed] }
+        portions: { type: integer }
+        packaging_minor: { type: integer, nullable: true }
+        recipe_card_minor: { type: integer, nullable: true }
+        delivery_allocation_minor: { type: integer, nullable: true }
+        is_test_scenario: { type: boolean }
+        components:
+          type: array
+          items:
+            type: object
+            required: [role, recipe_id]
+            properties:
+              role: { type: string, enum: [main, side, sauce, seasoning, other] }
+              recipe_id: { type: string, format: uuid }
+              recipe_name: { type: string }
+              version: { type: integer, nullable: true }
+              servings: { type: string }
+              preparation: { type: string, enum: [raw, prepared] }
+              additional_portion: { type: boolean }
+    CulinaryKit:
+      allOf:
+        - { $ref: "#/components/schemas/CulinaryKitInput" }
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string }
+            updated_at: { type: string, format: date-time }
+    CulinaryKitCosting:
+      type: object
+      properties:
+        kit: { $ref: "#/components/schemas/CulinaryKit" }
+        lines: { type: array, items: { type: object, additionalProperties: true } }
+        food_per_portion_minor: { type: integer, nullable: true }
+        complete: { type: boolean }
+        gaps: { type: array, items: { type: string } }
+        commercial: { allOf: [ { $ref: "#/components/schemas/CulinaryCommercial" } ], nullable: true }
+        policy_note: { type: string }
+        hypothetical: { type: boolean }
+        snapshot_id: { type: string }
+    CulinarySimulationInput:
+      type: object
+      properties:
+        recipe_id: { type: string }
+        kit_id: { type: string }
+        policy_id: { type: string }
+        name: { type: string }
+        overrides:
+          type: object
+          properties:
+            ingredient_prices: { type: object, additionalProperties: { type: object, properties: { amount_minor: { type: integer }, per_quantity: { type: string }, unit: { type: string } } } }
+            supplier_discount_bps: { type: integer }
+            yield_servings: { type: integer }
+            serving_size_factor_bps: { type: integer }
+            waste_allowance_bps: { type: integer }
+            side_dish_cost_minor: { type: integer }
+            packaging_minor: { type: integer }
+            delivery_allocation_minor: { type: integer }
+            labour_minor: { type: integer }
+            selling_price_minor: { type: integer }
+            target_contribution_bps: { type: integer }
+    CulinarySimulation:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        subject: { type: string }
+        policy_name: { type: string }
+        policy_note: { type: string }
+        overrides: { type: object, additionalProperties: true }
+        baseline: { type: object, additionalProperties: true }
+        scenario: { type: object, additionalProperties: true }
+        changes: { type: object, additionalProperties: { type: integer, nullable: true } }
+        note: { type: string }
+        created_at: { type: string, format: date-time, nullable: true }
+    CulinaryScenario:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        subject: { type: string }
+        created_at: { type: string, format: date-time }
+        result: { type: object, additionalProperties: true }
+    CulinaryPlanCostingInput:
+      type: object
+      required: [mixes]
+      properties:
+        plan_id: { type: string }
+        policy_id: { type: string }
+        meals: { type: integer }
+        price_per_meal_minor: { type: integer }
+        volume_discount_bps: { type: integer }
+        delivery_fee_minor: { type: integer }
+        drops: { type: integer }
+        delivery_cost_per_drop_minor: { type: integer }
+        box_cost_per_drop_minor: { type: integer }
+        packaging_per_meal_minor: { type: integer }
+        food_cost_factor_bps: { type: integer }
+        mixes: { type: object, additionalProperties: { type: array, items: { type: object, properties: { recipe_id: { type: string }, kit_id: { type: string }, weight: { type: integer } } } } }
+    CulinaryPlanCosting:
+      type: object
+      properties:
+        plan_name: { type: string }
+        billing_note: { type: string }
+        price_source: { type: string }
+        mixes: { type: object, additionalProperties: { type: object, additionalProperties: true } }
+        excluded: { type: array, items: { type: string } }
+        policy_note: { type: string }
+        assumptions: { type: array, items: { type: string } }
+    CulinarySettings:
+      type: object
+      required: [cost_increase_alert_bps, margin_drop_alert_bps, receipt_max_age_days, estimate_max_age_days, document_retention_days, ai_review_enabled]
+      properties:
+        cost_increase_alert_bps: { type: integer }
+        margin_drop_alert_bps: { type: integer }
+        receipt_max_age_days: { type: integer }
+        estimate_max_age_days: { type: integer }
+        document_retention_days: { type: integer }
+        ai_review_enabled: { type: boolean }
+        updated_at: { type: string, format: date-time, nullable: true }
+    CulinaryPriceImpact:
+      type: object
+      properties:
+        id: { type: string }
+        ingredient_name: { type: string }
+        trigger_kind: { type: string }
+        recipe_name: { type: string, nullable: true }
+        kit_name: { type: string, nullable: true }
+        old_per_serving_minor: { type: integer, nullable: true }
+        new_per_serving_minor: { type: integer, nullable: true }
+        old_contribution_bps: { type: integer, nullable: true }
+        new_contribution_bps: { type: integer, nullable: true }
+        threshold_exceeded: { type: boolean }
+        alerted: { type: boolean }
+        created_at: { type: string, format: date-time }

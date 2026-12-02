@@ -55,6 +55,15 @@ func MustParse(s string) Q {
 	return q
 }
 
+// FromRat is an exact quantity from a rational number.
+func FromRat(r *big.Rat) Q {
+	var q Q
+	if r != nil {
+		q.r.Set(r)
+	}
+	return q
+}
+
 // Int is a whole number.
 func Int(n int64) Q {
 	var q Q

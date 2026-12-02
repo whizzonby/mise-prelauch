@@ -467,9 +467,9 @@ func (s *Service) Revise(ctx context.Context, p *identity.Principal, recipeID, s
 		number++
 		var vid string
 		if err := tx.QueryRow(ctx, `
-			INSERT INTO recipe_versions (recipe_id, number, yield_servings, serving_size, serving_size_g, kitchen_prep_minutes, customer_cook_minutes,
+			INSERT INTO recipe_versions (recipe_id, number, yield_servings, yield_quantity, yield_unit, serving_size, serving_size_g, kitchen_prep_minutes, customer_cook_minutes,
 			       storage_instructions, packaging_instructions, customer_instructions, dietary_tags, cross_contact_note, change_summary, author_id, based_on)
-			SELECT recipe_id, $2, yield_servings, serving_size, serving_size_g, kitchen_prep_minutes, customer_cook_minutes,
+			SELECT recipe_id, $2, yield_servings, yield_quantity, yield_unit, serving_size, serving_size_g, kitchen_prep_minutes, customer_cook_minutes,
 			       storage_instructions, packaging_instructions, customer_instructions, dietary_tags, cross_contact_note, $3, $4, id
 			FROM recipe_versions WHERE id = $1 RETURNING id`, from, number, summary, p.UserID).Scan(&vid); err != nil {
 			return err
@@ -478,6 +478,8 @@ func (s *Service) Revise(ctx context.Context, p *identity.Principal, recipeID, s
 			`INSERT INTO recipe_version_ingredients (version_id, position, ingredient_id, quantity, unit, preparation, yield_percent, optional, substitution, note)
 			 SELECT $2, position, ingredient_id, quantity, unit, preparation, yield_percent, optional, substitution, note FROM recipe_version_ingredients WHERE version_id = $1`,
 			`INSERT INTO recipe_steps (version_id, kind, position, body) SELECT $2, kind, position, body FROM recipe_steps WHERE version_id = $1`,
+			`INSERT INTO recipe_version_components (version_id, position, sub_recipe_id, quantity, unit, note)
+			 SELECT $2, position, sub_recipe_id, quantity, unit, note FROM recipe_version_components WHERE version_id = $1`,
 			`INSERT INTO recipe_allergens (version_id, allergen, kind) SELECT $2, allergen, kind FROM recipe_allergens WHERE version_id = $1`,
 			`INSERT INTO recipe_nutrition (version_id, energy_kcal, protein_g, carbs_g, fat_g, sat_fat_g, fibre_g, sugar_g, sodium_mg, source, method)
 			 SELECT $2, energy_kcal, protein_g, carbs_g, fat_g, sat_fat_g, fibre_g, sugar_g, sodium_mg, source, method FROM recipe_nutrition WHERE version_id = $1`,

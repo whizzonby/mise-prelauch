@@ -68,6 +68,9 @@ type Version struct {
 	VersionSummary
 	RecipeID              string     `json:"recipe_id"`
 	YieldServings         int        `json:"yield_servings"`
+	// What one batch makes as a quantity (a sub-recipe's yield), if stated.
+	YieldQuantity         *string    `json:"yield_quantity"`
+	YieldUnit             *string    `json:"yield_unit"`
 	ServingSize           string     `json:"serving_size"`
 	ServingSizeG          *string    `json:"serving_size_g"`
 	KitchenPrepMinutes    *int       `json:"kitchen_prep_minutes"`
@@ -83,6 +86,8 @@ type Version struct {
 	ApprovedAt            *time.Time `json:"approved_at"`
 	ApprovedByName        string     `json:"approved_by_name"`
 	Lines                 []Line     `json:"ingredients"`
+	// Sub-recipes this version uses.
+	Components            []Component `json:"components"`
 	PreparationSteps      []string   `json:"preparation_steps"`
 	AssemblySteps         []string   `json:"assembly_steps"`
 	Contains              []string   `json:"allergens_contains"`
@@ -112,6 +117,19 @@ type Line struct {
 	Substitution        string   `json:"substitution"`
 	Note                string   `json:"note"`
 	IngredientAllergens []string `json:"ingredient_allergens"`
+}
+
+// Component is a sub-recipe used by a version, in the sub-recipe's yield
+// unit, in "batch" (a share of one batch) or in "portion" (its servings).
+type Component struct {
+	ID            string `json:"id"`
+	Position      int    `json:"position"`
+	SubRecipeID   string `json:"sub_recipe_id"`
+	SubRecipeName string `json:"sub_recipe_name"`
+	SubRecipeCode string `json:"sub_recipe_code"`
+	Quantity      qty.Q  `json:"quantity"`
+	Unit          string `json:"unit"`
+	Note          string `json:"note"`
 }
 
 // Nutrition is per serving. Strings are decimals; nil is "not provided".
@@ -311,7 +329,7 @@ func (s *Service) version(ctx context.Context, q db.Querier, recipeID string, n 
 	var v Version
 	err := q.QueryRow(ctx, `
 		SELECT v.id, v.number, v.status, v.effective_from::text, v.change_summary, v.updated_at, v.published_at, v.recipe_id,
-		       v.yield_servings, v.serving_size, trim_scale(v.serving_size_g)::text, v.kitchen_prep_minutes, v.customer_cook_minutes,
+		       v.yield_servings, trim_scale(v.yield_quantity)::text, v.yield_unit, v.serving_size, trim_scale(v.serving_size_g)::text, v.kitchen_prep_minutes, v.customer_cook_minutes,
 		       v.storage_instructions, v.packaging_instructions, v.customer_instructions, v.dietary_tags, v.cross_contact_note,
 		       v.author_id, COALESCE(btrim(a.first_name || ' ' || a.last_name), ''), v.submitted_at, v.approved_at,
 		       COALESCE(btrim(ap.first_name || ' ' || ap.last_name), '')
@@ -319,7 +337,7 @@ func (s *Service) version(ctx context.Context, q db.Querier, recipeID string, n 
 		WHERE v.recipe_id = $1 AND ($2 = 0 OR v.number = $2)
 		ORDER BY v.number DESC LIMIT 1`, recipeID, n).Scan(
 		&v.ID, &v.Number, &v.Status, &v.EffectiveFrom, &v.ChangeSummary, &v.UpdatedAt, &v.PublishedAt, &v.RecipeID,
-		&v.YieldServings, &v.ServingSize, &v.ServingSizeG, &v.KitchenPrepMinutes, &v.CustomerCookMinutes,
+		&v.YieldServings, &v.YieldQuantity, &v.YieldUnit, &v.ServingSize, &v.ServingSizeG, &v.KitchenPrepMinutes, &v.CustomerCookMinutes,
 		&v.StorageInstructions, &v.PackagingInstructions, &v.CustomerInstructions, &v.DietaryTags, &v.CrossContactNote,
 		&v.AuthorID, &v.AuthorName, &v.SubmittedAt, &v.ApprovedAt, &v.ApprovedByName)
 	if err != nil {
@@ -359,6 +377,25 @@ func (s *Service) fill(ctx context.Context, q db.Querier, v *Version) error {
 			l.Quantity, err = qty.Parse(amount)
 		}
 		return l, err
+	})
+	if err != nil {
+		return err
+	}
+	rows, err = q.Query(ctx, `
+		SELECT c.id, c.position, c.sub_recipe_id, r.name, r.code, trim_scale(c.quantity)::text, c.unit, c.note
+		FROM recipe_version_components c JOIN recipes r ON r.id = c.sub_recipe_id
+		WHERE c.version_id = $1 ORDER BY c.position`, v.ID)
+	if err != nil {
+		return err
+	}
+	v.Components, err = pgx.CollectRows(rows, func(r pgx.CollectableRow) (Component, error) {
+		var c Component
+		var amount string
+		err := r.Scan(&c.ID, &c.Position, &c.SubRecipeID, &c.SubRecipeName, &c.SubRecipeCode, &amount, &c.Unit, &c.Note)
+		if err == nil {
+			c.Quantity, err = qty.Parse(amount)
+		}
+		return c, err
 	})
 	if err != nil {
 		return err
@@ -472,6 +509,12 @@ func problems(v *Version) []string {
 	}
 	if !v.Nutrition.Complete {
 		out = append(out, "Nutrition per serving is incomplete (every figure and its source are needed).")
+	}
+	if len(v.Components) > 0 {
+		// Production planning totals ingredient lines only; until it expands
+		// sub-recipes, an approved version must list every ingredient itself
+		// or the kitchen would under-order.
+		out = append(out, "This version uses sub-recipes, which production planning does not expand yet. List their ingredients on the version before final approval.")
 	}
 	return out
 }
@@ -695,6 +738,9 @@ func (s *Service) UpdateRecipe(ctx context.Context, p *identity.Principal, id st
 // that is present replaces the whole list.
 type DraftInput struct {
 	YieldServings         *int            `json:"yield_servings"`
+	// Batch yield as a quantity; "" clears both.
+	YieldQuantity         *string         `json:"yield_quantity"`
+	YieldUnit             *string         `json:"yield_unit"`
 	ServingSize           *string         `json:"serving_size"`
 	ServingSizeG          *string         `json:"serving_size_g"`
 	KitchenPrepMinutes    *int            `json:"kitchen_prep_minutes"`
@@ -706,6 +752,7 @@ type DraftInput struct {
 	CrossContactNote      *string         `json:"cross_contact_note"`
 	ChangeSummary         *string         `json:"change_summary"`
 	Ingredients           *[]LineInput    `json:"ingredients"`
+	Components            *[]ComponentInput `json:"components"`
 	PreparationSteps      *[]string       `json:"preparation_steps"`
 	AssemblySteps         *[]string       `json:"assembly_steps"`
 	Contains              *[]string       `json:"allergens_contains"`
@@ -722,6 +769,14 @@ type LineInput struct {
 	Optional     bool    `json:"optional"`
 	Substitution string  `json:"substitution"`
 	Note         string  `json:"note"`
+}
+
+// ComponentInput is a sub-recipe line.
+type ComponentInput struct {
+	SubRecipeID string `json:"sub_recipe_id"`
+	Quantity    string `json:"quantity"`
+	Unit        string `json:"unit"`
+	Note        string `json:"note"`
 }
 
 type NutritionInput struct {
@@ -827,6 +882,104 @@ func (s *Service) writeDraft(ctx context.Context, tx pgx.Tx, vid string, in Draf
 			bad("yield_servings", "The recipe makes between 1 and 100 servings.")
 		} else if _, err := tx.Exec(ctx, `UPDATE recipe_versions SET yield_servings = $2 WHERE id = $1`, vid, *in.YieldServings); err != nil {
 			return err
+		}
+	}
+	if in.YieldQuantity != nil || in.YieldUnit != nil {
+		yq, yu := "", ""
+		if in.YieldQuantity != nil {
+			yq = strings.TrimSpace(*in.YieldQuantity)
+		}
+		if in.YieldUnit != nil {
+			yu = strings.TrimSpace(*in.YieldUnit)
+		}
+		var qv, uv *string
+		if yq != "" || yu != "" {
+			amount, err := qty.Parse(yq)
+			conv, cerr := NewConverter(ctx, tx)
+			if cerr != nil {
+				return cerr
+			}
+			switch {
+			case err != nil || amount.Sign() <= 0 || amount.Round(3).Cmp(amount) != 0:
+				bad("yield_quantity", "Enter what one batch makes as a number greater than zero (at most 3 decimals).")
+			case conv.Dimension(yu) == "" || yu == "batch":
+				bad("yield_unit", "Choose the unit the batch yield is measured in.")
+			default:
+				a := amount.String()
+				qv, uv = &a, &yu
+			}
+		}
+		if _, err := tx.Exec(ctx, `UPDATE recipe_versions SET yield_quantity = $2::numeric, yield_unit = $3 WHERE id = $1`, vid, qv, uv); err != nil {
+			return err
+		}
+	}
+	if in.Components != nil {
+		if len(*in.Components) > 50 {
+			bad("components", "Up to 50 sub-recipes.")
+		}
+		if _, err := tx.Exec(ctx, `DELETE FROM recipe_version_components WHERE version_id = $1`, vid); err != nil {
+			return err
+		}
+		var self string
+		if err := tx.QueryRow(ctx, `SELECT recipe_id FROM recipe_versions WHERE id = $1`, vid).Scan(&self); err != nil {
+			return err
+		}
+		conv, err := NewConverter(ctx, tx)
+		if err != nil {
+			return err
+		}
+		for i, c := range *in.Components {
+			field := fmt.Sprintf("components[%d]", i)
+			amount, err := qty.Parse(c.Quantity)
+			if err != nil || amount.Sign() <= 0 || amount.Round(3).Cmp(amount) != 0 {
+				bad(field+".quantity", "Enter a quantity greater than zero (at most 3 decimals).")
+				continue
+			}
+			if conv.Dimension(c.Unit) == "" {
+				bad(field+".unit", "Choose a unit (the sub-recipe's yield unit, batch or portion).")
+				continue
+			}
+			if !uuidPattern.MatchString(c.SubRecipeID) {
+				bad(field+".sub_recipe_id", "Choose a recipe.")
+				continue
+			}
+			if c.SubRecipeID == self {
+				bad(field+".sub_recipe_id", "A recipe cannot use itself.")
+				continue
+			}
+			// No cycles: the sub-recipe (through any of its versions) must
+			// not already use this recipe.
+			var cycle, exists bool
+			if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM recipes WHERE id = $1)`, c.SubRecipeID).Scan(&exists); err != nil {
+				return err
+			}
+			if !exists {
+				bad(field+".sub_recipe_id", "Choose a recipe.")
+				continue
+			}
+			if err := tx.QueryRow(ctx, `
+				WITH RECURSIVE uses(recipe_id) AS (
+				    SELECT $1::uuid
+				    UNION
+				    SELECT c.sub_recipe_id FROM uses u JOIN recipe_versions v ON v.recipe_id = u.recipe_id
+				    JOIN recipe_version_components c ON c.version_id = v.id
+				)
+				SELECT EXISTS (SELECT 1 FROM uses WHERE recipe_id = $2)`, c.SubRecipeID, self).Scan(&cycle); err != nil {
+				return err
+			}
+			if cycle {
+				bad(field+".sub_recipe_id", "That recipe already uses this one, so it cannot be its sub-recipe.")
+				continue
+			}
+			note := strings.TrimSpace(c.Note)
+			if runes(note) > 300 {
+				bad(field+".note", "Keep the note under 300 characters.")
+				continue
+			}
+			if _, err := tx.Exec(ctx, `INSERT INTO recipe_version_components (version_id, position, sub_recipe_id, quantity, unit, note)
+				VALUES ($1, $2, $3, $4::numeric, $5, $6)`, vid, i, c.SubRecipeID, amount.String(), c.Unit, note); err != nil {
+				return err
+			}
 		}
 	}
 	if in.ServingSizeG != nil {

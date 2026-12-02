@@ -105,8 +105,19 @@ func TestIngredientsUnitsAndConversions(t *testing.T) {
 	}
 	// Units are the reference list.
 	res = h.do("GET", "/api/v1/admin/units", nil, team.chef)
-	if len(list(t, res.Data["items"])) != 6 {
-		t.Errorf("units = %v", res.Data["items"])
+	// Sprint 10.1 added exact kitchen units and named counts (clove, can, ...).
+	units := map[string]map[string]any{}
+	for _, u := range list(t, res.Data["items"]) {
+		units[obj(t, u)["code"].(string)] = obj(t, u)
+	}
+	for code, base := range map[string]string{"g": "1", "kg": "1000", "piece": "1", "lb": "453.59237", "oz": "28.349523125",
+		"tbsp": "14.78676478125", "tsp": "4.92892159375", "cup": "236.5882365"} {
+		if units[code] == nil || units[code]["to_base"] != base {
+			t.Errorf("unit %s = %v, want to_base %s", code, units[code], base)
+		}
+	}
+	if units["clove"] == nil || units["clove"]["dimension"] != "named" {
+		t.Errorf("clove = %v", units["clove"])
 	}
 	// Kitchen staff record waste in these units, without the ingredient catalogue.
 	cook := bearer(h.adminLogin("units-cook@mise.test", "kitchen_staff"))

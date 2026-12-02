@@ -421,7 +421,7 @@ func (s *Service) SetConversion(ctx context.Context, actor, id string, in Conver
 		if fd == td {
 			return fieldErr("to_unit", "These units already convert exactly; record conversions only between different kinds of measure.")
 		}
-		if (fd == "count" || td == "count") && !in.Approximate {
+		if (Countable(fd) || Countable(td)) && !in.Approximate {
 			return fieldErr("approximate", "Pieces vary in size, so a piece conversion is an average. Mark it approximate.")
 		}
 		if _, err := tx.Exec(ctx, `DELETE FROM ingredient_unit_conversions WHERE ingredient_id = $1

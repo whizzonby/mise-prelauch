@@ -157,14 +157,27 @@ func NewConverter(ctx context.Context, q db.Querier) (*Converter, error) {
 			rows.Close()
 			return nil, err
 		}
+		// A named unit (clove, bunch, can, ...) measures only itself: it is its
+		// own dimension, so it never converts to another named unit or to a
+		// piece without an ingredient-specific conversion.
+		if dim == "named" {
+			dim = "named:" + code
+		}
 		c.units[code] = unitInfo{dimension: dim, toBase: qty.MustParse(base)}
 	}
 	rows.Close()
 	return c, rows.Err()
 }
 
-// Dimension returns the unit's dimension, or "" for an unknown unit.
+// Dimension returns the unit's dimension ("named:<code>" for a named unit),
+// or "" for an unknown unit.
 func (c *Converter) Dimension(unit string) string { return c.units[unit].dimension }
+
+// Countable reports whether a unit counts things (pieces or a named unit), so
+// any conversion from it is an average.
+func Countable(dimension string) bool {
+	return dimension == "count" || strings.HasPrefix(dimension, "named:")
+}
 
 func (c *Converter) load(ctx context.Context, ingredientID string) ([]Conversion, error) {
 	if list, ok := c.conversions[ingredientID]; ok {
